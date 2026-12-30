@@ -1,0 +1,32 @@
+{
+  "name": "veil-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @veil/mobile start",
+    "dev:web": "pnpm --filter @veil/web dev",
+    "build": "pnpm -r --filter './packages/*' build && pnpm --filter @veil/web build",
+    "build:packages": "pnpm -r --filter './packages/*' build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,json,md}\" \"packages/**/*.{ts,tsx,js,json,md}\" \"backend/**/*.{ts,sql,md}\" \"docs/**/*.md\" \"*.{json,md}\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json,md}\" \"packages/**/*.{ts,tsx,js,json,md}\" \"backend/**/*.{ts,sql,md}\" \"docs/**/*.md\" \"*.{json,md}\"",
+    "test": "pnpm -r test",
+    "test:feasibility": "pnpm --filter @veil/anoma test:feasibility",
+    "verify:env": "node scripts/verify-env.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@types/node": "^24.12.0",
+    "eslint": "^9.36.0",
+    "prettier": "^3.6.2",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.58.0",
+    "vitest": "^4.0.6"
+  }
+}

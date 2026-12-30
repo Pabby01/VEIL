@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "VEIL",
+    "slug": "veil",
+    "version": "0.1.0",
+    "scheme": "veil",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "app.veil.mobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "VEIL uses Face ID to unlock your local shielded wallet keyring."
+      }
+    },
+    "android": {
+      "package": "app.veil.mobile",
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": "Allow VEIL to protect your local Anoma keyring with biometrics."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow VEIL to authenticate shielded wallet actions."
+        }
+      ]
+    ]
+  }
+}

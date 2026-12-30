@@ -1,0 +1,4 @@
+-- VEIL Development Seed Template
+-- Intentionally contains NO hardcoded users, passwords, API keys, or private keys.
+-- Local Supabase development creates test users via `supabase auth` / client sign-up,
+-- after which profiles, groups, and contribution requests can be inserted for those UUIDs.

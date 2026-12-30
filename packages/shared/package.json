@@ -1,0 +1,27 @@
+{
+  "name": "@veil/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./env": "./src/env/envSchema.ts",
+    "./errors": "./src/errors/VeilError.ts",
+    "./logger": "./src/logging/logger.ts",
+    "./schemas": "./src/schemas/domain.ts",
+    "./security": "./src/security/idempotency.ts",
+    "./whatsapp": "./src/whatsapp/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2",
+    "vitest": "^4.0.6"
+  }
+}
