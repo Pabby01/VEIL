@@ -1,0 +1,106 @@
+const {
+  withAppDelegate,
+  withGradleProperties,
+  withInfoPlist,
+  withXcodeProject,
+} = require("expo/config-plugins");
+
+/**
+ * Ensures Expo prebuild produces native projects compatible with
+ * @anomaorg/arm-bindings@2.0.0 and Xcode 27 / iOS 27 SDK:
+ * 1. Restricts Android ABIs to arm64-v8a (only ABI shipped in arm-bindings).
+ * 2. Excludes x86_64 simulator arch on iOS (xcframework ships ios-arm64 + ios-arm64-simulator only).
+ * 3. Adds UIApplicationSceneManifest + SceneDelegate for iOS 27 UIScene lifecycle compliance.
+ */
+module.exports = function withVeilNativeFixes(config) {
+  config = withGradleProperties(config, (mod) => {
+    mod.modResults = mod.modResults.filter(
+      (item) => !(item.type === "property" && item.key === "reactNativeArchitectures")
+    );
+    mod.modResults.push({
+      type: "property",
+      key: "reactNativeArchitectures",
+      value: "arm64-v8a",
+    });
+    return mod;
+  });
+
+  config = withXcodeProject(config, (mod) => {
+    const project = mod.modResults;
+    const configs = project.pbxXCBuildConfigurationSection();
+    for (const key of Object.keys(configs)) {
+      const cfg = configs[key];
+      if (cfg && typeof cfg === "object" && cfg.buildSettings) {
+        cfg.buildSettings['"EXCLUDED_ARCHS[sdk=iphonesimulator*]"'] = '"x86_64"';
+      }
+    }
+    return mod;
+  });
+
+  config = withInfoPlist(config, (mod) => {
+    mod.modResults.UIApplicationSceneManifest = {
+      UIApplicationSupportsMultipleScenes: false,
+      UISceneConfigurations: {
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: "Default Configuration",
+            UISceneDelegateClassName: "$(PRODUCT_MODULE_NAME).SceneDelegate",
+          },
+        ],
+      },
+    };
+    return mod;
+  });
+
+  config = withAppDelegate(config, (mod) => {
+    let contents = mod.modResults.contents;
+    if (!contents.includes("class SceneDelegate")) {
+      contents = contents.replace(
+        /#if os\(iOS\) \|\| os\(tvOS\)\s+window = UIWindow\(frame: UIScreen\.main\.bounds\)\s+factory\.startReactNative\(\s+withModuleName: "main",\s+in: window,\s+launchOptions: launchOptions\)\s+#endif/,
+        "// Window initialization moved to SceneDelegate for iOS 27 UIScene lifecycle"
+      );
+      contents = contents.replace(
+        "return super.application(application, didFinishLaunchingWithOptions: launchOptions)\n  }",
+        `return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  public func application(
+    _ application: UIApplication,
+    configurationForConnecting connectingSceneSession: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+    config.delegateClass = SceneDelegate.self
+    return config
+  }`
+      );
+      contents += `
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard let windowScene = scene as? UIWindowScene else { return }
+    guard let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    let window = UIWindow(windowScene: windowScene)
+    self.window = window
+    appDelegate.window = window
+    appDelegate.reactNativeFactory?.startReactNative(
+      withModuleName: "main",
+      in: window,
+      launchOptions: nil
+    )
+  }
+}
+`;
+      mod.modResults.contents = contents;
+    }
+    return mod;
+  });
+
+  return config;
+};

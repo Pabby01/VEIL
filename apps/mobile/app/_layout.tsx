@@ -1,6 +1,6 @@
 import "../polyfills";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { initAnomaAdapter } from "@veil/anoma";
+import { verifyArmBindingsHealth } from "@veil/anoma";
 import { createLogger } from "@veil/shared";
 import { veilColors } from "@veil/ui";
 import * as Linking from "expo-linking";
@@ -24,7 +24,14 @@ export default function RootLayout() {
   const bootstrap = async () => {
     setInitError(null);
     try {
-      await initAnomaAdapter();
+      const health = await verifyArmBindingsHealth();
+      if (!health.bindingsReady) {
+        throw new Error("ARM native bindings health check returned false");
+      }
+      logger.info("Anoma ARM runtime initialized", {
+        bindingsReady: health.bindingsReady,
+        sampleRandomByteLength: health.sampleRandomByteLength,
+      });
       setSdkReady(true);
     } catch (error) {
       logger.error("Failed to initialize Anoma bindings", { error });

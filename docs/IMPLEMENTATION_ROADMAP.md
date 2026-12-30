@@ -1,26 +1,23 @@
 # VEIL Implementation Roadmap
 
-## Phase 0 — Foundation (Completed in This Setup)
+## Phase 0 & 1 — Foundation (Completed)
 - [x] Complete `@anomaorg/anoma-app-sdk@2.0.1` & `@anomaorg/arm-bindings@2.0.0` audit (`docs/ANOMA_SDK_AUDIT.md`)
 - [x] pnpm monorepo scaffolding (`apps/mobile`, `apps/web`, `packages/anoma`, `packages/shared`, `packages/ui`, `backend`)
-- [x] `@veil/anoma` adapter with real SDK calls for keys, Pay Addresses, resources, transfers, deposits, withdrawals, BSC config
 - [x] Security threat model, Zod env validation, redacted logger, idempotency, rate limiting
 - [x] Supabase PostgreSQL migration + RLS + `redeem-invite` Edge Function
-- [x] WhatsApp deep-link sharing & validation foundation
-- [x] Mobile fintech UI foundation (Expo Router, theme, auth/onboarding/home placeholders) & Next.js invite preview
-- [x] SDK feasibility test suite (`packages/anoma/tests/feasibility/`)
+- [x] WhatsApp deep-link sharing & validation foundation + Next.js invite portal
 
-## Phase 1 — Live Native & Backend Integration (Immediate Next)
-1. Configure live `ANOMA_TRANSFER_BACKEND_URL`, `ANOMA_INDEXER_URL`, and `SUPABASE_*` values in `.env`.
-2. Implement HTTP `TransferBackendTransport` and `IndexerTransport` in `packages/anoma` against live AnomaPay endpoints.
-3. Run `npx expo prebuild` and verify real Android (`arm64-v8a` device) and iOS (`arm64` simulator/device) TurboModule builds with `@anomaorg/arm-bindings`.
-4. Wire Supabase Auth + `expo-secure-store` biometric keyring unlock in `apps/mobile`.
+## Phase 2 — Native Runtime Verification & Anoma Infrastructure Integration (Current Status)
+- [x] **iOS Native Build & Simulator Runtime:** `expo prebuild --platform ios` + CocoaPods (`ArmBindings 2.0.0` + `uniffi-bindgen-react-native 0.31.0-5`), `xcodebuild` Debug & Release (`arm64` simulator), launched `VEIL.app` on iPhone 18 Pro Simulator (`iOS 27.3`) with `verifyArmBindingsHealth()` succeeding on Hermes (**VERIFIED**).
+- [x] **Expo Config Plugin (`withVeilNativeFixes`):** Automates `arm64-v8a` Android ABI filter, iOS `x86_64` simulator exclusion, and iOS 27 `UIScene` lifecycle (**VERIFIED**).
+- [x] **Metro Bundling (iOS & Android):** Exported Hermes `.hbc` bundles for both iOS (2,724 modules) and Android (2,860 modules), and verified Android `ArmBindingsPackage` autolinking (**VERIFIED**).
+- [x] **Anoma v2 HTTP Infrastructure:** Implemented `AnomaHttpClient`, `HttpTransferBackendClient`, `HttpIndexerClient`, `AnomaConfigurationService`, `FeeEstimationService`, `TransferSubmissionService`, `TransactionStatusService`, and `ResourceDiscoveryService` (**VERIFIED** locally + read-only live checks against `pay.v2.prod.heliax.app` and `galileo.v2.prod.heliax.app`).
+- [ ] **Android Gradle/NDK Build & Physical Device Verification:** **BLOCKED** (host lacks JDK, Android SDK, and Android NDK).
+- [ ] **Interactive SecureStore / Biometric Persistence Smoke Test:** **UNVERIFIED** on physical device / Maestro E2E.
+- [ ] **Live BSC Testnet (`97`) E2E Payment:** **BLOCKED** (`pay.v2.prod.heliax.app` serves mainnet chains only; requires BSC Testnet Anoma backend URL + funded testnet wallet).
 
-## Phase 2 — End-to-End Private Group Payment on BSC Testnet
-1. Group creation, WhatsApp invitation sharing, and `redeem-invite` flow.
-2. BSC Testnet deposit (Permit2 + Mint) -> shielded group contribution -> recipient verification attestation.
-3. Multi-recipient settlement execution (`prepareMultiRecipientTransfer`) from group treasurer/pool.
-
-## Phase 3 — WhatsApp Cloud API & E2E Hardening
-1. Meta WhatsApp Cloud API opt-in & approved reminder templates.
-2. Maestro mobile E2E flows and security audit verification.
+## Phase 3 — Live End-to-End Payment & Group Workflows (Next)
+1. Provision Android SDK/NDK (`arm64-v8a`) and run `expo run:android` + physical iOS/Android `SecureStore` biometric tests.
+2. Obtain/deploy AnomaPay backend & Galileo indexer endpoints supporting BSC Testnet (`97`) (or execute funded canary test on BSC `56` with explicit approval).
+3. Wire Supabase Auth + live group creation, WhatsApp invite redemption, and recipient-side attestation verification.
+4. Add Maestro mobile E2E suite and WhatsApp Cloud API Phase 2 integration.

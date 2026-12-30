@@ -35,7 +35,8 @@
         {
           "faceIDPermission": "Allow VEIL to authenticate shielded wallet actions."
         }
-      ]
+      ],
+      "./plugins/withVeilNativeFixes"
     ]
   }
 }

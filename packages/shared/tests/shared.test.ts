@@ -27,7 +27,7 @@ describe("@veil/shared", () => {
     expect(redacted.privateKey).toBe("[REDACTED]");
     expect(redacted.seed).toBe("[REDACTED]");
     expect((redacted.nested as Record<string, unknown>).authorization).toBe("[REDACTED]");
-    expect((redacted.nested as Record<string, unknown>).noteHex).toBe("0x[REDACTED_32B]");
+    expect((redacted.nested as Record<string, unknown>).noteHex).toBe("0x[REDACTED_HEX]");
     expect(redacted.safeGroupId).toBe("group-1");
 
     const entries: unknown[] = [];

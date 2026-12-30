@@ -18,8 +18,10 @@ export const expoSecureKeyringStorage: KeyringStorageProvider = {
         authenticationPrompt: "Unlock your VEIL shielded wallet",
       });
     } catch (error) {
-      logger.warn("SecureStore keyring read failed", { error });
-      return null;
+      logger.warn("SecureStore keyring read failed", {
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+      throw error;
     }
   },
 

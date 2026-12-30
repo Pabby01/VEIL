@@ -9,7 +9,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run tests/unit",
-    "test:feasibility": "vitest run tests/feasibility"
+    "test:integration": "vitest run tests/integration",
+    "test:feasibility": "vitest run tests/feasibility",
+    "test:live": "VEIL_RUN_LIVE_TESTS=1 vitest run tests/live"
   },
   "dependencies": {
     "@anomaorg/anoma-app-sdk": "file:../../anoma-app-sdk",

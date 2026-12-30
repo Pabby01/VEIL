@@ -6,6 +6,15 @@ export * from "./transfers/transferService";
 export * from "./deposits/depositService";
 export * from "./withdrawals/withdrawalService";
 export * from "./network/bscConfig";
+export * from "./transport/httpClient";
+export * from "./transport/anomaSchemas";
+export * from "./transport/TransferBackendClient";
+export * from "./transport/IndexerClient";
+export * from "./services/AnomaConfigurationService";
+export * from "./services/FeeEstimationService";
+export * from "./services/TransferSubmissionService";
+export * from "./services/TransactionStatusService";
+export * from "./services/ResourceDiscoveryService";
 
 export type {
   AggregatedTokenBalance,

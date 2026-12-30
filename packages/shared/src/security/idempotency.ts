@@ -1,3 +1,6 @@
+import { sha256 } from "@noble/hashes/sha2";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
+
 export type TransactionLifecycleState =
   | "draft"
   | "authorizing"
@@ -32,6 +35,10 @@ export function assertTransactionTransition(
     throw new Error(`Invalid transaction lifecycle transition: ${from} -> ${to}`);
   }
   return to;
+}
+
+export function sha256Hex(input: string): string {
+  return bytesToHex(sha256(utf8ToBytes(input)));
 }
 
 export interface IdempotencyRecord<TResult> {

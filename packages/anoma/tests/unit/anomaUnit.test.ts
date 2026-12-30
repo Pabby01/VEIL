@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
+  AnomaHttpClient,
   buildBscSupportedChainConfig,
   deriveKeyringFromIkm,
   getPublicKeys,
@@ -9,6 +11,7 @@ import {
   prepareWithdrawal,
   retrievePrivateBalances,
   submitPreparedTransfer,
+  TransferSubmissionService,
   type IndexerTransport,
   type TransferBackendTransport,
 } from "../../src/index";
@@ -125,5 +128,93 @@ describe("@veil/anoma unit tests", () => {
         quantity: 0n,
       })
     ).rejects.toThrow(/greater than zero/);
+  });
+
+  it("retries safe GETs on 5xx, never retries POSTs, and redacts /tags key in errors", async () => {
+    let getAttempts = 0;
+    let postAttempts = 0;
+    const http = new AnomaHttpClient({
+      baseUrl: "https://example.invalid",
+      maxGetRetries: 2,
+      retryDelayMs: 1,
+      fetchImpl: (async (_url, init) => {
+        if ((init?.method ?? "GET") === "GET") {
+          getAttempts++;
+          if (getAttempts === 1) {
+            return new Response(JSON.stringify({ err: "transient" }), { status: 503 });
+          }
+          return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        postAttempts++;
+        return new Response(JSON.stringify({ err: "fail" }), { status: 503 });
+      }) as typeof fetch,
+    });
+
+    const getRes = await http.getJson("/health", z.object({ ok: z.boolean() }));
+    expect(getRes.ok).toBe(true);
+    expect(getAttempts).toBe(2);
+
+    await expect(
+      http.postJson("/transactions/bsc", "{}", z.object({ ok: z.boolean() }))
+    ).rejects.toThrow(/HTTP 503/);
+    expect(postAttempts).toBe(1);
+
+    const secretKeyPath = `/tags/0x${"aa".repeat(32)}`;
+    const badSchemaHttp = new AnomaHttpClient({
+      baseUrl: "https://example.invalid",
+      maxGetRetries: 0,
+      fetchImpl: (async () => new Response(JSON.stringify({ wrong: 1 }), { status: 200 })) as typeof fetch,
+    });
+    await expect(
+      badSchemaHttp.getJson(secretKeyPath, z.object({ ok: z.boolean() }))
+    ).rejects.toThrow();
+
+    try {
+      await badSchemaHttp.getJson(secretKeyPath, z.object({ ok: z.boolean() }));
+    } catch (err) {
+      const details = (err as { details?: { path?: string } }).details;
+      expect(details?.path).toBe("/tags/[REDACTED_KEY]");
+    }
+  });
+
+  it("rejects idempotency key reuse with different parameters", async () => {
+    const backend: TransferBackendTransport = {
+      async fetchSupportedChains() {
+        return [];
+      },
+      async submitTransfer() {
+        return { uuid: "22222222-2222-4222-8222-222222222222" };
+      },
+      async getTransactionStatus(uuid) {
+        return { uuid, state: "Proving" };
+      },
+    };
+    const service = new TransferSubmissionService(backend);
+    const dummyResource = {
+      isEphemeral: false,
+      quantity: 1n,
+      logicRef: "a",
+      labelRef: "b",
+      valueRef: "c",
+      nonce: "d",
+      randSeed: "e",
+      nkCommitment: "f",
+    };
+
+    await service.submit({
+      idempotencyKey: "k-conflict",
+      network: "bsc",
+      parameters: { resources: [{ created: { resource: dummyResource, witnessData: {} } }] },
+    });
+
+    await expect(
+      service.submit({
+        idempotencyKey: "k-conflict",
+        network: "bsc",
+        parameters: {
+          resources: [{ created: { resource: { ...dummyResource, quantity: 2n }, witnessData: {} } }],
+        },
+      })
+    ).rejects.toThrow(/different transaction parameters/);
   });
 });

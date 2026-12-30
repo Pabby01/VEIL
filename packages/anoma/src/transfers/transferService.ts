@@ -34,7 +34,7 @@ export interface BackendTransactionStatus {
  */
 export interface TransferBackendTransport {
   fetchSupportedChains(): Promise<SupportedChainConfig[]>;
-  submitTransfer(parameters: Parameters): Promise<{ uuid: string }>;
+  submitTransfer(parameters: Parameters, network?: string): Promise<{ uuid: string }>;
   getTransactionStatus(uuid: string): Promise<BackendTransactionStatus>;
 }
 

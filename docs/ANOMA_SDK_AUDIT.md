@@ -136,11 +136,25 @@ All exports below were verified in `anoma-app-sdk/src/` and `anoma-app-sdk/node_
 ### 2.2 Primitives Entrypoint (`@anomaorg/anoma-app-sdk/primitives`)
 - `toBase64`, `fromBase64`, `fromHex`, `toHex`, `stringToBytes`, `bigIntReplacer`, `buildBigIntReviver`, `normalizeHex`, `validHexBytes`, `validHexString`, `generateRandomBytes`, `normalizeEvmAddress`, `invariant`.
 
-### 2.3 Missing / External Components (Not in SDK v2.0.1)
-The following components are **not** exported by `@anomaorg/anoma-app-sdk@2.0.1` and must be implemented in `packages/anoma` against the AnomaPay backend/indexer REST schemas: **[VERIFIED]**
-- `TransferBackendClient` (configuration, fee estimation, transaction submission, transaction status polling)
-- `IndexerClient` (key registration `addKeys`, encrypted resource discovery `resources`, nullifier status `nullifyingTransactions`)
-- Chain registry / BSC contract addresses (`protocolAdapterAddress`, `forwarderAddress`, `genericCallForwarderAddress`, `transferLogicVerifyingKey`, `genericCallLogicVerifyingKey`, `feePublicKeys`) — fetched dynamically at runtime from the Anoma Transfer Backend `/configuration` endpoint or injected via environment config.
+### 2.3 Live AnomaPay v2 & Galileo v2 API Verification (Phase 2)
+
+Probed live upstream endpoints and upstream `anoma-app-sdk` pre-v1.0.0 git history (`245f4bd~1:src/api/`): **[VERIFIED]**
+
+- **Live Transfer Backend (`https://pay.v2.prod.heliax.app`, `api_version: "v2"`):**
+  - `GET /health` -> `200 OK` (`version: "2.8.1"`, `service: "backend"`, `transactions_enabled: true`)
+  - `GET /configuration/all` -> `200 OK` (drops `/api/v1` prefix; returns live configs for `ethereum`, `base`, `arbitrum`, `bsc` (`56`), `monad` — does **not** include BSC Testnet `97`)
+  - `GET /tokens/prices?tokens=...` -> `200 OK`
+  - `GET /transactions/{uuid}` -> `404 {"error":"Unknown transaction","status":404}`
+  - `GET /transactions/{uuid}/status` -> `200` SSE stream
+  - `POST /transactions/{network}/estimate-fee` -> `422` on `{}` (route active; **UNVERIFIED** with funded v2 tx payload)
+  - `POST /transactions/{network}` -> route inferred from `paths.ts` + `a0e36d3` (`{ resources }` with snake_case `EncodedResource`); **UNVERIFIED** against live proving without a funded tx
+- **Live Indexer (`https://galileo.v2.prod.heliax.app`, `api_version: "v2"`):**
+  - `GET /health` -> `200 OK` (`version: "2.1.0"`, `indexed_chains` for `1, 8453, 42161, 143, 56`)
+  - `GET /tags/{discoveryPrivateKey}` -> `401 {"errors":{"detail":"invalid or missing discovery key"}}` (changed from v1 `404`)
+  - `POST /nullifying-transactions` -> `200 OK []` for `{"nullifiers":[]}`
+  - `POST /add_key` -> carried from v1 (`{ public_key, secret_key }`); **UNVERIFIED** live mutation without registering keys
+  - `GET /sync-status/{key}` -> `404` on v2 (removed or moved)
+- **Retired / Unresolvable Hosts:** `backend.anoma.money` (DNS NXDOMAIN) and `pay.prod.heliax.app` / `galileo.prod.heliax.app` (`/health` & `/api/v1/configuration/all` return `404`). **[VERIFIED]**
 
 ---
 
@@ -196,10 +210,10 @@ pnpm --filter @anomaorg/arm-bindings smoke
 | --- | --- | --- |
 | **Node.js (>= 22) / Vitest** | **VERIFIED** | Works natively via WASM. Executed 11 test files / 93 tests in `anoma-app-sdk` with 0 errors. Requires `fetch` shim for `file://` URLs (`src/tests/setup.ts`) because Node's `fetch` rejects `file:` protocol when loading `index_bg.wasm`. |
 | **Expo Go (iOS & Android)** | **BLOCKED** | Cannot run `@anomaorg/arm-bindings` because `index.native.js` invokes `TurboModuleRegistry.getEnforcing('ArmBindings')` backed by custom C++/Rust/XCFramework/JNI native code. |
-| **Expo Dev Build — iOS** | **UNVERIFIED** | Prebuilt `AnomaorgArmBindingsFramework.xcframework` (`ios-arm64`, `ios-arm64-simulator`) and `ArmBindings.podspec` are included in `@anomaorg/arm-bindings@2.0.0`. Requires React Native New Architecture (`>= 0.79`), `expo prebuild` + `pod install`, `react-native-get-random-values`, and a real Xcode build to verify. |
-| **Expo Dev Build — Android** | **UNVERIFIED** | Prebuilt `arm64-v8a/libarm_bindings.a`, `CMakeLists.txt`, and Kotlin TurboModule `ArmBindingsModule.kt` are included. **Limitation:** only `arm64-v8a` is packaged (`build.gradle` `abiFilters "arm64-v8a"`), so 32-bit `armeabi-v7a` and x86_64 Android emulators without ARM translation are unsupported unless rebuilt from Rust. Requires Android NDK + Gradle build to verify. |
-| **React Native Hermes** | **UNVERIFIED** | Pure-JS `@noble/*` crypto and `"lib": ["ES2022"]` avoid `crypto.subtle` and `btoa`/`atob`. **Requirement:** `react-native-get-random-values` must be imported at app entry so `@noble/hashes/utils` `randomBytes` works. Metro requires `assetExts.push("wasm")` for Expo web parity and monorepo `watchFolders`. |
-| **Next.js (Browser / App Router)** | **UNVERIFIED** | `@anomaorg/arm-bindings/index.js` resolves `index_bg.wasm` via `new URL("../../generated/web/wasm-bindgen/index_bg.wasm", import.meta.url)`. Requires Next.js webpack `experiments: { asyncWebAssembly: true }` (or asset copying), **strictly client-side initialization** (`"use client"` + `useEffect` / lazy import), and avoiding SSR execution of `initSdk()` unless Node `file:` `fetch` is shimmed. |
+| **Expo Dev Build — iOS** | **VERIFIED (Simulator `arm64`)** | `expo prebuild` + CocoaPods (`1.17.0`) linked `ArmBindings (2.0.0)` and `uniffi-bindgen-react-native (0.31.0-5)`. `xcodebuild` (`Debug` and `Release`, `ARCHS=arm64`) compiled and launched `VEIL.app` on iPhone 18 Pro Simulator (`iOS 27.3`) with Hermes running `verifyArmBindingsHealth()` (`initSdk`, `randomBytes`, `Digest`) cleanly. **Pitfalls discovered & mitigated via `withVeilNativeFixes`:** (1) `AnomaorgArmBindingsFramework.xcframework` lacks an `x86_64` simulator slice (`EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64` required); (2) Xcode 27 / iOS 27 SDK requires `UIApplicationSceneManifest` + `SceneDelegate`; (3) Expo 57 + RN `0.86.2` requires `react-native-reanimated@4.5.1` and `react-native-worklets@0.10.1`. Physical `ios-arm64` device build remains **UNVERIFIED**. |
+| **Expo Dev Build — Android** | **UNVERIFIED (Prebuild & Metro Verified / Gradle Blocked)** | `expo prebuild` generated `android/` with `newArchEnabled=true`, `hermesEnabled=true`, `reactNativeArchitectures=arm64-v8a` (via `withVeilNativeFixes`), Metro compiled Android Hermes `.hbc` bundle (2,860 modules, 5.8MB), and autolinking registered `net.anoma.ArmBindingsPackage` (`ArmBindingsSpec`). Full Gradle/NDK `.apk` compilation is **BLOCKED** on this host due to missing JDK, Android SDK, and Android NDK (`arm64-v8a` only). |
+| **React Native Hermes** | **VERIFIED (iOS Simulator)** | Verified inside iOS Simulator `Release` build: `react-native-get-random-values` polyfills `crypto.getRandomValues`, Metro exports `.hbc` bytecode for iOS & Android, and `verifyArmBindingsHealth()` succeeds on launch. Interactive `SecureStore` / `LocalAuthentication` prompt execution on physical hardware remains **UNVERIFIED**. |
+| **Next.js (Browser / App Router)** | **UNVERIFIED (Build Verified)** | `next build --no-lint` compiled cleanly (`asyncWebAssembly: true`). Client-side browser WASM execution in Chrome remains **UNVERIFIED** at runtime. |
 
 ---
 

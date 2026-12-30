@@ -1,7 +1,8 @@
 const SENSITIVE_KEY_PATTERN =
   /(private|secret|seed|mnemonic|ikm|storagekey|nullifier|nk|password|token|authorization|apikey|service_role|signature|payload)/i;
 
-const HEX_64_PATTERN = /0x[0-9a-fA-F]{64}/g;
+const HEX_SECRET_PATTERN = /0x[0-9a-fA-F]{64,66}/g;
+const DISCOVERY_PATH_PATTERN = /(\/tags\/)[^/?#\s]+/gi;
 const BEARER_PATTERN = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
@@ -22,7 +23,8 @@ export function redactSensitiveValue(value: unknown, depth = 0): unknown {
   if (typeof value === "string") {
     return value
       .replace(BEARER_PATTERN, "Bearer [REDACTED]")
-      .replace(HEX_64_PATTERN, "0x[REDACTED_32B]");
+      .replace(DISCOVERY_PATH_PATTERN, "$1[REDACTED_KEY]")
+      .replace(HEX_SECRET_PATTERN, "0x[REDACTED_HEX]");
   }
 
   if (typeof value === "bigint") {
