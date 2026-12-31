@@ -6,8 +6,8 @@
 // Ported from the "This footer section" project's site.js. Pauses with the page's motion gate.
 import { useEffect, useRef } from "react";
 
-const WORD = "Vane";
-const FONT_FAMILY = `"Inter", "InterVariable", system-ui, sans-serif`;
+const WORD = "VEIL";
+const FONT_FAMILY = `"Outfit", "Inter", system-ui, sans-serif`;
 
 type Pt = { x: number; y: number; top: boolean; g: string; ox: number; oy: number; rv: number };
 
@@ -41,12 +41,13 @@ export default function Wordmark() {
       if (W < 2 || H < 2) return;
       c!.width = W * dpr; c!.height = H * dpr; x!.setTransform(dpr, 0, 0, dpr, 0, 0);
       cell = Math.max(5, Math.round(W / 170));
-      let fs = H * 1.5;
+      let fs = H * 1.38;
       const m = document.createElement("canvas").getContext("2d")!;
-      m.font = font(fs); const tw = m.measureText(WORD).width; fs *= Math.min(1, (W * 0.97) / tw);
+      m.font = font(fs); const tw0 = m.measureText(WORD).width; fs *= Math.min(1, (W * 0.92) / tw0);
       m.font = font(fs);
+      const tw = m.measureText(WORD).width;
       const asc = m.measureText(WORD[0]).actualBoundingBoxAscent || fs * 0.72;
-      const base = H * 0.12 + asc, left = W * 0.012;
+      const base = H * 0.14 + asc, left = Math.max(0, (W - tw) / 2);
       const o = document.createElement("canvas"), ox = o.getContext("2d")!;
       o.width = W | 0; o.height = H | 0;
       ox.font = font(fs); ox.textBaseline = "alphabetic"; ox.fillStyle = "#fff";
@@ -60,9 +61,9 @@ export default function Wordmark() {
       solid = document.createElement("canvas"); solid.width = W * dpr; solid.height = H * dpr;
       const sx = solid.getContext("2d")!; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const gr = sx.createLinearGradient(0, H * 0.1, 0, H * FADE_END);
-      gr.addColorStop(0, "#f4f7ff"); gr.addColorStop(0.35, "#dde6ff");
-      gr.addColorStop(0.5, "rgba(186,204,245,.78)"); gr.addColorStop(0.65, "rgba(150,172,232,.45)");
-      gr.addColorStop(0.8, "rgba(112,136,212,.18)"); gr.addColorStop(0.92, "rgba(90,112,196,.05)"); gr.addColorStop(1, "rgba(74,93,184,0)");
+      gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.35, "#f5ecec");
+      gr.addColorStop(0.5, "rgba(255,218,221,.82)"); gr.addColorStop(0.66, "rgba(223,20,47,.46)");
+      gr.addColorStop(0.82, "rgba(192,0,26,.18)"); gr.addColorStop(0.92, "rgba(192,0,26,.05)"); gr.addColorStop(1, "rgba(192,0,26,0)");
       sx.font = font(fs); sx.textBaseline = "alphabetic"; sx.fillStyle = gr;
       sx.fillText(WORD, left, base);
       sx.globalCompositeOperation = "destination-in";
@@ -141,7 +142,7 @@ export default function Wordmark() {
           const show = Math.max(near, edge * 0.9, fresh * 0.8);
           if (show <= 0.02) continue;
           if (Math.random() < 0.12 * show + fresh * 0.5) p.g = glyphs[(Math.random() * glyphs.length) | 0];
-          x!.fillStyle = `rgba(${Math.round(190 + show * 31)},${Math.round(205 + show * 25)},255,${Math.min(1, show * 1.2)})`;
+          x!.fillStyle = `rgba(${Math.round(230 + show * 25)},${Math.round(120 + show * 115)},${Math.round(135 + show * 105)},${Math.min(1, show * 1.2)})`;
           x!.fillText(p.g, p.x + p.ox, p.y + cell + p.oy);
           continue;
         }
@@ -151,7 +152,7 @@ export default function Wordmark() {
         const ramp = r0 * r0 * (3 - 2 * r0);
         const glow = Math.max(lit * 0.6, near, fresh);
         const a = Math.min(1, ((0.85 - depth * 0.6 + lit * 0.25) * ramp + near * 0.6 + fresh * 0.6) * arrive + fresh * 0.4);
-        x!.fillStyle = `rgba(${Math.round(96 + glow * 125)},${Math.round(120 + glow * 110)},${Math.round(215 + glow * 40)},${a})`;
+        x!.fillStyle = `rgba(${Math.round(192 + glow * 63)},${Math.round(28 + glow * 195)},${Math.round(48 + glow * 180)},${a})`;
         if ((lit > 0.4 && Math.random() < 0.04) || Math.random() < 0.1 * near + fresh * 0.6) p.g = glyphs[(Math.random() * glyphs.length) | 0];
         x!.fillText(p.g, p.x + p.ox, p.y + cell + p.oy);
       }
@@ -162,9 +163,9 @@ export default function Wordmark() {
         x!.save();
         x!.globalCompositeOperation = "source-atop";
         const tint = x!.createRadialGradient(bx, -H * 0.15, 0, bx, -H * 0.15, bw * 1.6);
-        tint.addColorStop(0, `rgba(150,185,255,${0.55 * bi})`);
-        tint.addColorStop(0.45, `rgba(110,150,255,${0.3 * bi})`);
-        tint.addColorStop(1, "rgba(110,150,255,0)");
+        tint.addColorStop(0, `rgba(255,218,221,${0.5 * bi})`);
+        tint.addColorStop(0.45, `rgba(223,20,47,${0.26 * bi})`);
+        tint.addColorStop(1, "rgba(192,0,26,0)");
         x!.fillStyle = tint; x!.fillRect(0, 0, W, H);
         x!.restore();
       }
@@ -174,14 +175,14 @@ export default function Wordmark() {
         x!.font = `${Math.max(9, cell * 1.3)}px ${FONT_FAMILY}`;
         for (const s of dust) {
           const a = (0.15 + 0.3 * (0.5 + 0.5 * Math.sin(t / 900 + s.p))) * da;
-          x!.fillStyle = `rgba(200,205,220,${a})`;
+          x!.fillStyle = `rgba(245,236,236,${a})`;
           x!.fillText(s.g, s.x, s.y);
         }
       }
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy -= 0.02; s.life -= 0.018;
         if (s.life <= 0) { sparks.splice(i, 1); continue; }
-        x!.fillStyle = `rgba(210,215,235,${s.life * 0.7})`;
+        x!.fillStyle = `rgba(255,218,221,${s.life * 0.72})`;
         x!.fillText(s.g, s.x, s.y);
       }
 
@@ -232,7 +233,7 @@ export default function Wordmark() {
       if ("IntersectionObserver" in window) {
         io = new IntersectionObserver((es) => {
           if (es.some((e) => e.isIntersecting)) { startIntro(); io?.disconnect(); }
-        }, { threshold: 0.35 });
+        }, { threshold: 0.1 });
         io.observe(c);
       } else startIntro();
       const gate = (window as any).originkitMotion;
