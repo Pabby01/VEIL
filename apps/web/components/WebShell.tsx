@@ -94,9 +94,10 @@ export function WebShell({
             className="veil-btn veil-btn-secondary"
             style={{ width: "100%", justifyContent: "space-between", fontSize: 13 }}
             onClick={toggleTheme}
+            aria-label={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            <span>{themeMode === "dark" ? "Obsidian Dark" : "Daylight Light"}</span>
-            <span>Switch</span>
+            <span>{themeMode === "dark" ? "Dark Mode" : "Light Mode"}</span>
+            <span aria-hidden="true">{themeMode === "dark" ? "☾" : "☀"}</span>
           </button>
           <p style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.4 }}>
             {dataStore.mode === "supabase_rls" ? "Cloud synced" : "Local session"} • Private vault

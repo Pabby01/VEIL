@@ -1,9 +1,10 @@
 import { veilBrand, veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useVeilTheme } from "../providers/themeStore";
+import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
 import { VeilAvatar } from "./VeilAvatar";
 import { VeilBadge } from "./VeilBadge";
+import { ThemeIcon } from "./VeilIcons";
 
 export interface VeilHeaderProps {
   title?: string;
@@ -26,6 +27,8 @@ export function VeilHeader({
 }: VeilHeaderProps) {
   const router = useRouter();
   const theme = useVeilTheme();
+  const mode = useThemePreferencesStore((s) => s.themeMode);
+  const toggleThemeMode = useThemePreferencesStore((s) => s.toggleThemeMode);
 
   return (
     <View style={styles.header}>
@@ -88,6 +91,22 @@ export function VeilHeader({
             </Text>
           </Pressable>
         ) : null}
+
+        <Pressable
+          onPress={toggleThemeMode}
+          accessibilityRole="button"
+          accessibilityLabel={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          style={({ pressed }) => [
+            styles.iconCircle,
+            {
+              backgroundColor: theme.surfaceContainerLow,
+              borderColor: theme.outlineVariant,
+            },
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <ThemeIcon mode={mode} color={theme.onSurfaceVariant} size={15} />
+        </Pressable>
 
         <Pressable
           onPress={() => router.push("/settings")}
@@ -161,5 +180,13 @@ const styles = StyleSheet.create({
   actionLabel: {
     ...veilTypography.caption,
     fontWeight: "600",
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: veilRadii.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

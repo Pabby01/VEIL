@@ -21,7 +21,7 @@ const RIGHT_TABS: DockTab[] = [
   { key: "activity", label: "Activity", glyph: "≡", href: "/(tabs)/activity" },
 ];
 
-export const FLOATING_DOCK_HEIGHT = 86;
+export const FLOATING_DOCK_HEIGHT = 104;
 
 export function FloatingDock() {
   const pathname = usePathname();

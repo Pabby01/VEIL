@@ -102,23 +102,28 @@ export default function WebSettingsPage() {
         </section>
 
         <section className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 700 }}>Appearance & Privacy</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 700 }}>Preferences</h2>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <div style={{ fontWeight: 600 }}>Theme Mode</div>
+              <div style={{ fontWeight: 600 }}>Dark Mode</div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                Active: {themeMode === "dark" ? "Obsidian Vault (Dark)" : "Kinetic Daylight (Light)"}
+                {themeMode === "dark" ? "On" : "Off"}
               </div>
             </div>
-            <button type="button" className="veil-btn veil-btn-secondary" onClick={toggleTheme}>
-              Toggle Theme
+            <button
+              type="button"
+              className="veil-btn veil-btn-secondary"
+              onClick={toggleTheme}
+              aria-label={themeMode === "dark" ? "Turn off dark mode" : "Turn on dark mode"}
+            >
+              <span aria-hidden="true">{themeMode === "dark" ? "☾" : "☀"}</span>
             </button>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
-              <div style={{ fontWeight: 600 }}>Mask Shielded Balances</div>
+              <div style={{ fontWeight: 600 }}>Hide Balance</div>
               <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                {hideBalances ? "Hidden (••••••)" : "Visible"}
+                {hideBalances ? "Hidden" : "Visible"}
               </div>
             </div>
             <button
@@ -126,7 +131,7 @@ export default function WebSettingsPage() {
               className="veil-btn veil-btn-secondary"
               onClick={toggleHideBalances}
             >
-              {hideBalances ? "Reveal" : "Mask"}
+              {hideBalances ? "Show" : "Hide"}
             </button>
           </div>
           <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>

@@ -8,6 +8,7 @@ import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
 import { VeilCard } from "../components/VeilCard";
+import { ThemeIcon } from "../components/VeilIcons";
 import { VeilInput } from "../components/VeilInput";
 import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
 import { useVeilServices } from "../providers/veilServices";
@@ -102,11 +103,9 @@ export default function AuthScreen() {
             { backgroundColor: theme.surfaceContainerLow, borderColor: theme.outlineVariant },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Toggle color theme"
+          accessibilityLabel={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
-          <Text style={[styles.themeText, { color: theme.onSurfaceVariant }]}>
-            {themeMode === "dark" ? "Light" : "Dark"}
-          </Text>
+          <ThemeIcon mode={themeMode} color={theme.onSurfaceVariant} size={15} />
         </Pressable>
       </View>
 
@@ -260,14 +259,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
   themeToggle: {
-    paddingHorizontal: veilSpacing.md,
-    paddingVertical: veilSpacing.xs,
+    width: 36,
+    height: 36,
     borderRadius: veilRadii.pill,
     borderWidth: 1,
-  },
-  themeText: {
-    ...veilTypography.caption,
-    fontWeight: "600",
+    alignItems: "center",
+    justifyContent: "center",
   },
   visualCard: {
     borderWidth: 1,

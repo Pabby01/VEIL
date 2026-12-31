@@ -10,6 +10,7 @@ import { VeilBadge } from "../../components/VeilBadge";
 import { VeilButton } from "../../components/VeilButton";
 import { VeilCard } from "../../components/VeilCard";
 import { VeilHeader } from "../../components/VeilHeader";
+import { CurrencyIcon, EyeIcon } from "../../components/VeilIcons";
 import { useVeilTheme } from "../../providers/themeStore";
 import { useVeilServices } from "../../providers/veilServices";
 import { useWalletStore } from "../../providers/walletStore";
@@ -80,22 +81,30 @@ export default function HomeDashboardScreen() {
           <Pressable
             onPress={toggleHideBalances}
             accessibilityRole="button"
-            accessibilityLabel={hideBalances ? "Reveal balance" : "Hide balance"}
+            accessibilityLabel={hideBalances ? "Show balance" : "Hide balance"}
             style={({ pressed }) => [
               styles.maskButton,
-              { backgroundColor: theme.surfaceContainerHigh },
-              pressed && { opacity: 0.75 },
+              { backgroundColor: theme.onHeroCard },
+              pressed && { opacity: 0.78 },
             ]}
           >
-            <Text style={[styles.maskText, { color: theme.onSurface }]}>
-              {hideBalances ? "Show" : "Hide"}
-            </Text>
+            <EyeIcon hidden={hideBalances} color={theme.heroCard} size={18} />
           </Pressable>
         </View>
 
         <View style={styles.balanceBlock}>
           <Text style={[styles.heroOverline, { color: theme.outline }]}>VEIL BALANCE</Text>
-          <Text style={[styles.heroAmount, { color: theme.onHeroCard }]}>{formattedBalance}</Text>
+          <View style={styles.balanceRow}>
+            <CurrencyIcon
+              symbol={balance?.tokenSymbol ?? "USDT"}
+              color={theme.heroCard}
+              backgroundColor={theme.onHeroCard}
+              size={30}
+            />
+            <Text style={[styles.heroAmount, { color: theme.onHeroCard }]}>
+              {formattedBalance}
+            </Text>
+          </View>
           <Text style={[styles.heroCaption, { color: theme.outline }]} numberOfLines={1}>
             {payAddress
               ? `Private ID · ${payAddress.slice(0, 12)}…${payAddress.slice(-6)}`
@@ -276,13 +285,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   maskButton: {
-    paddingHorizontal: veilSpacing.md,
-    paddingVertical: veilSpacing.xxs + 2,
+    width: 36,
+    height: 36,
     borderRadius: veilRadii.pill,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  maskText: {
-    ...veilTypography.micro,
-    fontWeight: "600",
+  balanceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: veilSpacing.sm,
   },
   balanceBlock: {
     gap: 4,

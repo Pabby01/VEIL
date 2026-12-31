@@ -18,6 +18,7 @@ import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
 import { VeilCard } from "../components/VeilCard";
 import { VeilHeader } from "../components/VeilHeader";
+import { CurrencyIcon } from "../components/VeilIcons";
 import { VeilInput } from "../components/VeilInput";
 import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
 import { useVeilServices } from "../providers/veilServices";
@@ -241,6 +242,8 @@ export default function PayScreen() {
                   <Pressable
                     key={sym}
                     onPress={() => setTokenSymbol(sym)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Pay with ${sym}`}
                     style={[
                       styles.tokenPill,
                       {
@@ -249,6 +252,12 @@ export default function PayScreen() {
                       },
                     ]}
                   >
+                    <CurrencyIcon
+                      symbol={sym}
+                      color={picked ? theme.onPrimary : theme.onSurfaceVariant}
+                      backgroundColor={picked ? theme.primary : theme.surfaceContainerHigh}
+                      size={22}
+                    />
                     <Text
                       style={[
                         styles.caption,
@@ -344,6 +353,9 @@ const styles = StyleSheet.create({
     gap: veilSpacing.sm,
   },
   tokenPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: veilSpacing.xs,
     paddingHorizontal: veilSpacing.md,
     paddingVertical: veilSpacing.xs + 2,
     borderRadius: veilRadii.pill,

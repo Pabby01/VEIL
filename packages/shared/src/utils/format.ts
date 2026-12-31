@@ -1,23 +1,37 @@
+export interface CurrencyDisplayMeta {
+  glyph: string;
+  name: string;
+}
+
+export function getCurrencyMeta(tokenSymbol: string): CurrencyDisplayMeta {
+  const upper = tokenSymbol.trim().toUpperCase();
+  if (upper === "USDT") return { glyph: "₮", name: "USDT" };
+  if (upper === "USDC" || upper === "USD") return { glyph: "$", name: upper };
+  if (upper === "BNB") return { glyph: "◈", name: "BNB" };
+  return { glyph: upper.slice(0, 1) || "$", name: upper };
+}
+
 /**
  * Formats an amount for display while optionally masking digits for privacy
- * in shoulder-surfing environments.
+ * in shoulder-surfing environments. Uses a clean currency symbol prefix.
  */
 export function formatMaskedAmount(
   amountDecimal: string,
   tokenSymbol: string,
   hidden: boolean
 ): string {
+  const { glyph } = getCurrencyMeta(tokenSymbol);
   if (hidden) {
-    return `•••••• ${tokenSymbol}`;
+    return `${glyph} ••••••`;
   }
   const num = Number(amountDecimal);
   if (!Number.isFinite(num)) {
-    return `${amountDecimal} ${tokenSymbol}`;
+    return `${glyph}${amountDecimal}`;
   }
-  return `${num.toLocaleString("en-US", {
+  return `${glyph}${num.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
-  })} ${tokenSymbol}`;
+  })}`;
 }
 
 /** Generates a 32-char URL-safe invitation token matching `INVITE_TOKEN_REGEX` (24-128 chars). */

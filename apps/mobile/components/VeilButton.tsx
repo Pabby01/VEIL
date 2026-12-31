@@ -30,7 +30,7 @@ export function VeilButton({
       : variant === "secondary"
         ? theme.surfaceContainer
         : variant === "heroInverse"
-          ? theme.heroCard
+          ? theme.onHeroCard
           : "transparent";
 
   const borderColor =
@@ -40,7 +40,7 @@ export function VeilButton({
     variant === "primary"
       ? theme.onPrimary
       : variant === "heroInverse"
-        ? theme.onHeroCard
+        ? theme.heroCard
         : variant === "ghost"
           ? theme.primary
           : theme.onSurface;

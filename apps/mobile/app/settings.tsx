@@ -3,13 +3,14 @@ import { serializeKeyring } from "@veil/anoma";
 import { veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilAvatar } from "../components/VeilAvatar";
 import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
 import { VeilCard } from "../components/VeilCard";
 import { VeilHeader } from "../components/VeilHeader";
+import { ThemeIcon } from "../components/VeilIcons";
 import { VeilModal } from "../components/VeilModal";
 import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
 import { useVeilServices } from "../providers/veilServices";
@@ -20,7 +21,7 @@ export default function SettingsScreen() {
   const queryClient = useQueryClient();
   const theme = useVeilTheme();
   const mode = useThemePreferencesStore((s) => s.themeMode);
-  const toggleThemeMode = useThemePreferencesStore((s) => s.toggleThemeMode);
+  const setThemeMode = useThemePreferencesStore((s) => s.setThemeMode);
   const { dataStore, paymentGateway, getSessionKeyring, setSessionKeyring } = useVeilServices();
   const { payAddress, unlocked, lockSession } = useWalletStore();
   const {
@@ -105,27 +106,15 @@ export default function SettingsScreen() {
       </VeilCard>
 
       <VeilCard variant="outlined">
-        <Text style={[styles.sectionHead, { color: theme.onSurface }]}>Appearance</Text>
         <View style={styles.toggleRow}>
-          <View style={styles.flexOne}>
-            <Text style={[styles.rowTitle, { color: theme.onSurface }]}>
-              {mode === "dark" ? "Obsidian Dark" : "Daylight Light"}
-            </Text>
-            <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-              Switch color appearance
-            </Text>
+          <View style={styles.themeLabelRow}>
+            <ThemeIcon mode={mode} color={theme.onSurface} size={18} />
+            <Text style={[styles.rowTitle, { color: theme.onSurface }]}>Dark Mode</Text>
           </View>
-          <Pressable
-            onPress={toggleThemeMode}
-            style={[
-              styles.themeBtn,
-              { backgroundColor: theme.primaryContainer, borderColor: theme.primary },
-            ]}
-          >
-            <Text style={[styles.themeBtnText, { color: theme.onPrimaryContainer }]}>
-              {mode === "dark" ? "Use Light" : "Use Dark"}
-            </Text>
-          </Pressable>
+          <Switch
+            value={mode === "dark"}
+            onValueChange={(enabled) => setThemeMode(enabled ? "dark" : "light")}
+          />
         </View>
       </VeilCard>
 
@@ -314,15 +303,10 @@ const styles = StyleSheet.create({
   rowTitle: {
     ...veilTypography.headline,
   },
-  themeBtn: {
-    borderWidth: 1,
-    borderRadius: veilRadii.pill,
-    paddingHorizontal: veilSpacing.md,
-    paddingVertical: veilSpacing.xs + 2,
-  },
-  themeBtnText: {
-    ...veilTypography.caption,
-    fontWeight: "700",
+  themeLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: veilSpacing.sm,
   },
   btnStack: {
     gap: veilSpacing.sm,
