@@ -6,7 +6,6 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
-import { HonestyBanner } from "../../components/HonestyBanner";
 import { LoadingState } from "../../components/LoadingState";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { VeilAvatar } from "../../components/VeilAvatar";
@@ -28,7 +27,7 @@ export default function GroupDetailScreen() {
   const { dataStore } = useVeilServices();
 
   const [requestOpen, setRequestOpen] = useState(false);
-  const [reqAmount, setReqAmount] = useState("25");
+  const [reqAmount, setReqAmount] = useState("");
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -36,7 +35,7 @@ export default function GroupDetailScreen() {
     queryKey: ["session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const detailQuery = useQuery({
     queryKey: ["group-detail", id],
@@ -56,6 +55,7 @@ export default function GroupDetailScreen() {
 
   const createRequestMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in to request a split.");
       if (!detailQuery.data?.group) throw new Error("Group not loaded");
       return dataStore.requests.createRequest({
         groupId: detailQuery.data.group.id,
@@ -69,6 +69,7 @@ export default function GroupDetailScreen() {
       await queryClient.invalidateQueries({ queryKey: ["group-detail", id] });
       await queryClient.invalidateQueries({ queryKey: ["all-requests"] });
       setRequestOpen(false);
+      setReqAmount("");
       setFormError(null);
     },
     onError: (err) => {
@@ -77,16 +78,16 @@ export default function GroupDetailScreen() {
   });
 
   if (detailQuery.isLoading) {
-    return <LoadingState message="Loading private group pool..." />;
+    return <LoadingState message="Loading group..." />;
   }
 
   if (detailQuery.isError || !detailQuery.data?.group) {
     return (
       <ScreenContainer>
-        <VeilHeader title="Group Details" showBack />
+        <VeilHeader title="Group" showBack />
         <ErrorState
           title="Group not found"
-          message="This private pool could not be loaded or you do not have membership access."
+          message="This group could not be loaded or you do not have access."
           onRetry={() => {
             void detailQuery.refetch();
           }}
@@ -103,6 +104,7 @@ export default function GroupDetailScreen() {
       : 0;
 
   const handleInvite = async () => {
+    if (!userId) return;
     setShareMessage(null);
     const rawToken = generateInviteToken("veil_grp");
     const tokenHash = hashInvitationToken(rawToken);
@@ -118,19 +120,13 @@ export default function GroupDetailScreen() {
       inviterDisplayName: sessionQuery.data?.email ?? undefined,
     });
     if (!opened) {
-      setShareMessage(`WhatsApp not detected. Share token: ${rawToken}`);
+      setShareMessage(`WhatsApp is not installed here. Invite token: ${rawToken}`);
     }
   };
 
   return (
     <ScreenContainer>
-      <VeilHeader
-        title={group.name}
-        subtitle={`${group.network.toUpperCase()} • ${group.token}`}
-        showBack
-      />
-
-      <HonestyBanner compact />
+      <VeilHeader title={group.name} subtitle={`Goal in ${group.token}`} showBack />
 
       {shareMessage ? (
         <VeilCard variant="outlined">
@@ -144,14 +140,12 @@ export default function GroupDetailScreen() {
         <View style={styles.rowBetween}>
           <VeilBadge label={group.status.toUpperCase()} tone="shielded" dot />
           <Text style={[styles.heroMeta, { color: theme.outline }]}>
-            {completedCount} of {summary.totalMembers} attested
+            {completedCount} of {summary.totalMembers} paid
           </Text>
         </View>
 
         <View style={styles.targetBlock}>
-          <Text style={[styles.heroOverline, { color: theme.outline }]}>
-            POOL CONTRIBUTION TARGET
-          </Text>
+          <Text style={[styles.heroOverline, { color: theme.outline }]}>GROUP GOAL</Text>
           <Text style={[styles.heroAmount, { color: theme.onHeroCard }]}>
             {group.contributionTarget} {group.token}
           </Text>
@@ -184,7 +178,7 @@ export default function GroupDetailScreen() {
             style={styles.flexOne}
           />
           <VeilButton
-            label="WhatsApp Invite"
+            label="Invite on WhatsApp"
             variant="secondary"
             size="sm"
             onPress={() => {
@@ -200,7 +194,7 @@ export default function GroupDetailScreen() {
           <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
             Members ({members.length})
           </Text>
-          <VeilBadge label="Amounts Hidden" tone="shielded" />
+          <VeilBadge label="Balances Private" tone="shielded" />
         </View>
 
         <VeilCard variant="outlined">
@@ -229,7 +223,7 @@ export default function GroupDetailScreen() {
       <View style={styles.section}>
         <View style={styles.rowBetween}>
           <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
-            Split Requests ({requests.length})
+            Requests ({requests.length})
           </Text>
           <VeilButton
             label="+ Request Split"
@@ -241,9 +235,9 @@ export default function GroupDetailScreen() {
 
         {requests.length === 0 ? (
           <EmptyState
-            title="No split requests yet"
-            message="Create a shared contribution request to notify members."
-            actionLabel="Create Request"
+            title="No requests yet"
+            message="Create a split request to notify group members."
+            actionLabel="Request Split"
             onAction={() => setRequestOpen(true)}
           />
         ) : (
@@ -258,11 +252,11 @@ export default function GroupDetailScreen() {
                     <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
                       {req.dueAt
                         ? `Due ${new Date(req.dueAt).toLocaleDateString()}`
-                        : "Open contribution"}
+                        : "Open request"}
                     </Text>
                   </View>
                   <VeilButton
-                    label="Settle"
+                    label="Pay"
                     size="sm"
                     onPress={() =>
                       router.push(
@@ -282,7 +276,7 @@ export default function GroupDetailScreen() {
       {settlements.length > 0 ? (
         <View style={styles.section}>
           <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
-            Group Settlements ({settlements.length})
+            Settlements ({settlements.length})
           </Text>
           <View style={styles.listGap}>
             {settlements.map((s) => (
@@ -301,22 +295,23 @@ export default function GroupDetailScreen() {
 
       <VeilModal
         visible={requestOpen}
-        title="Request Group Contribution"
+        title="Request Contribution"
         onClose={() => setRequestOpen(false)}
       >
         {formError ? <ErrorState message={formError} /> : null}
         <VeilInput
           label={`Amount (${group.token})`}
+          placeholder="0.00"
           keyboardType="decimal-pad"
           value={reqAmount}
           onChangeText={setReqAmount}
         />
         <VeilButton
-          label="Publish Split Request"
+          label="Send Request"
           loading={createRequestMutation.isPending}
           onPress={() => {
             if (!Number(reqAmount) || Number(reqAmount) <= 0) {
-              setFormError("Enter a valid positive amount.");
+              setFormError("Enter a positive amount.");
               return;
             }
             createRequestMutation.mutate();

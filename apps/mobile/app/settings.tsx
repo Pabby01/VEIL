@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { serializeKeyring } from "@veil/anoma";
 import { veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { HonestyBanner } from "../components/HonestyBanner";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilAvatar } from "../components/VeilAvatar";
 import { VeilBadge } from "../components/VeilBadge";
@@ -18,10 +17,11 @@ import { useWalletStore } from "../providers/walletStore";
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const theme = useVeilTheme();
   const mode = useThemePreferencesStore((s) => s.themeMode);
   const toggleThemeMode = useThemePreferencesStore((s) => s.toggleThemeMode);
-  const { dataStore, getSessionKeyring, setSessionKeyring } = useVeilServices();
+  const { dataStore, paymentGateway, getSessionKeyring, setSessionKeyring } = useVeilServices();
   const { payAddress, unlocked, lockSession } = useWalletStore();
   const {
     hideBalancesOnLaunch,
@@ -47,9 +47,7 @@ export default function SettingsScreen() {
   });
 
   const displayName =
-    sessionQuery.data?.profile?.displayName ??
-    sessionQuery.data?.session?.email ??
-    "VEIL Member";
+    sessionQuery.data?.profile?.displayName ?? sessionQuery.data?.session?.email ?? "Member";
 
   const handleOpenRecovery = async () => {
     const keyring = await getSessionKeyring();
@@ -67,14 +65,13 @@ export default function SettingsScreen() {
     await dataStore.auth.signOut();
     setSessionKeyring(null);
     lockSession();
+    await queryClient.invalidateQueries({ queryKey: ["session"] });
     router.replace("/auth");
   };
 
   return (
     <ScreenContainer>
-      <VeilHeader title="Profile & Security" subtitle="Wallet, privacy & alerts" showBack />
-
-      <HonestyBanner compact />
+      <VeilHeader title="Account & Security" subtitle="Privacy, notifications & backup" showBack />
 
       <VeilCard variant="elevated">
         <View style={styles.profileRow}>
@@ -82,11 +79,11 @@ export default function SettingsScreen() {
           <View style={styles.flexOne}>
             <Text style={[styles.name, { color: theme.onSurface }]}>{displayName}</Text>
             <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-              {sessionQuery.data?.session?.email ?? "Local Preview Account"}
+              {sessionQuery.data?.session?.email ?? "Not signed in"}
             </Text>
             <View style={styles.badgeLine}>
               <VeilBadge
-                label={unlocked ? "Device Keyring Unlocked" : "Keyring Locked"}
+                label={unlocked ? "Vault Unlocked" : "Vault Locked"}
                 tone={unlocked ? "shielded" : "warning"}
                 dot
               />
@@ -100,9 +97,9 @@ export default function SettingsScreen() {
             { backgroundColor: theme.surface, borderColor: theme.outlineVariant },
           ]}
         >
-          <Text style={[styles.overline, { color: theme.outline }]}>SHIELDED PAY ADDRESS</Text>
+          <Text style={[styles.overline, { color: theme.outline }]}>MY VEIL ID</Text>
           <Text style={[styles.mono, { color: theme.onSurface }]} selectable>
-            {payAddress ?? "Not unlocked yet — tap Wallet Setup below"}
+            {payAddress ?? "Unlock your private vault to generate your VEIL ID"}
           </Text>
         </View>
       </VeilCard>
@@ -112,10 +109,10 @@ export default function SettingsScreen() {
         <View style={styles.toggleRow}>
           <View style={styles.flexOne}>
             <Text style={[styles.rowTitle, { color: theme.onSurface }]}>
-              {mode === "dark" ? "Obsidian Vault (Dark)" : "Kinetic Daylight (Light)"}
+              {mode === "dark" ? "Obsidian Dark" : "Daylight Light"}
             </Text>
             <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-              Switch between Stitch high-contrast dark & light palettes
+              Switch color appearance
             </Text>
           </View>
           <Pressable
@@ -126,24 +123,20 @@ export default function SettingsScreen() {
             ]}
           >
             <Text style={[styles.themeBtnText, { color: theme.onPrimaryContainer }]}>
-              {mode === "dark" ? "Light Mode" : "Dark Mode"}
+              {mode === "dark" ? "Use Light" : "Use Dark"}
             </Text>
           </Pressable>
         </View>
       </VeilCard>
 
       <VeilCard variant="outlined">
-        <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
-          Privacy & Wallet Security
-        </Text>
+        <Text style={[styles.sectionHead, { color: theme.onSurface }]}>Privacy & Security</Text>
 
         <View style={styles.toggleRow}>
           <View style={styles.flexOne}>
-            <Text style={[styles.rowTitle, { color: theme.onSurface }]}>
-              Hide balances on launch
-            </Text>
+            <Text style={[styles.rowTitle, { color: theme.onSurface }]}>Hide balance by default</Text>
             <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-              Mask shielded amounts in shoulder-surfing environments
+              Mask amounts when opening VEIL
             </Text>
           </View>
           <Switch value={hideBalancesOnLaunch} onValueChange={setHideBalancesOnLaunch} />
@@ -152,10 +145,10 @@ export default function SettingsScreen() {
         <View style={styles.toggleRow}>
           <View style={styles.flexOne}>
             <Text style={[styles.rowTitle, { color: theme.onSurface }]}>
-              Require biometric authorization
+              Require Face ID / Passcode
             </Text>
             <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-              Prompt Face ID / Touch ID / BiometricPrompt before payment execution
+              Confirm identity before sending payments
             </Text>
           </View>
           <Switch value={biometricLockEnabled} onValueChange={setBiometricLockEnabled} />
@@ -163,7 +156,7 @@ export default function SettingsScreen() {
 
         <View style={styles.btnStack}>
           <VeilButton
-            label="Recovery Backup Information"
+            label="View Recovery Backup"
             variant="secondary"
             size="sm"
             onPress={() => {
@@ -171,7 +164,7 @@ export default function SettingsScreen() {
             }}
           />
           <VeilButton
-            label="Wallet Setup & Diagnostics"
+            label="Vault Settings"
             variant="secondary"
             size="sm"
             onPress={() => router.push("/onboarding")}
@@ -190,12 +183,12 @@ export default function SettingsScreen() {
             },
             {
               key: "notifyPaymentReminders",
-              title: "Payment & split reminders",
+              title: "Split payment reminders",
               value: notifyPaymentReminders,
             },
             {
               key: "notifySettlementUpdates",
-              title: "Settlement completions",
+              title: "Completed settlements",
               value: notifySettlementUpdates,
             },
           ] as const
@@ -210,10 +203,28 @@ export default function SettingsScreen() {
         ))}
       </VeilCard>
 
+      <VeilCard variant="outlined">
+        <Text style={[styles.sectionHead, { color: theme.onSurface }]}>Connection Status</Text>
+        <View style={styles.statusRow}>
+          <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>Settlement Network</Text>
+          <VeilBadge
+            label={paymentGateway.mode === "anoma_live" ? "Connected" : "Preview Only"}
+            tone={paymentGateway.mode === "anoma_live" ? "shielded" : "warning"}
+          />
+        </View>
+        <View style={styles.statusRow}>
+          <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>Account Sync</Text>
+          <VeilBadge
+            label={dataStore.mode === "supabase_rls" ? "Cloud Synced" : "Device Session"}
+            tone={dataStore.mode === "supabase_rls" ? "shielded" : "neutral"}
+          />
+        </View>
+      </VeilCard>
+
       <View style={styles.btnStack}>
-        <VeilButton label="Lock Wallet Session" variant="secondary" onPress={handleLockWallet} />
+        <VeilButton label="Lock Private Vault" variant="secondary" onPress={handleLockWallet} />
         <VeilButton
-          label="Sign Out of Account"
+          label="Sign Out"
           variant="ghost"
           onPress={() => {
             void handleSignOut();
@@ -223,14 +234,14 @@ export default function SettingsScreen() {
 
       <VeilModal
         visible={recoveryOpen}
-        title="Keyring Recovery Backup"
+        title="Recovery Backup"
         onClose={() => {
           setRecoveryOpen(false);
           setBackupJson(null);
         }}
       >
         <Text style={[styles.caption, { color: theme.warning }]}>
-          Never store your serialized keyring in cloud drives or WhatsApp chats.
+          Store this offline in a safe place. Never share it in messages or cloud notes.
         </Text>
         {backupJson ? (
           <View
@@ -245,7 +256,7 @@ export default function SettingsScreen() {
           </View>
         ) : (
           <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-            Unlock your keyring first via Wallet Setup to inspect its offline recovery payload.
+            Unlock your private vault first to view your recovery backup.
           </Text>
         )}
       </VeilModal>
@@ -294,6 +305,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: veilSpacing.md,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   rowTitle: {
     ...veilTypography.headline,

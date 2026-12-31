@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "../../components/EmptyState";
 import { FLOATING_DOCK_HEIGHT } from "../../components/FloatingDock";
-import { HonestyBanner } from "../../components/HonestyBanner";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { VeilBadge } from "../../components/VeilBadge";
 import { VeilButton } from "../../components/VeilButton";
@@ -26,17 +25,23 @@ export default function HomeDashboardScreen() {
     queryFn: () => dataStore.auth.getSession(),
   });
 
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const profileQuery = useQuery({
     queryKey: ["profile", userId],
-    queryFn: () => dataStore.profiles.getProfile(userId),
+    enabled: Boolean(userId),
+    queryFn: () => (userId ? dataStore.profiles.getProfile(userId) : Promise.resolve(null)),
   });
-  const displayName = profileQuery.data?.displayName ?? sessionQuery.data?.email ?? "VEIL Member";
+  const displayName =
+    profileQuery.data?.displayName ?? sessionQuery.data?.email ?? "Member";
 
   const dashboardQuery = useQuery({
     queryKey: ["mobile-dashboard", userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
+      if (!userId) {
+        return null;
+      }
       const [balance, groups, pendingRequests, history, networkStatus] = await Promise.all([
         paymentGateway.getShieldedBalance("bsc-testnet", "USDT"),
         dataStore.groups.listGroups(userId),
@@ -60,25 +65,22 @@ export default function HomeDashboardScreen() {
 
   return (
     <ScreenContainer bottomPadding={FLOATING_DOCK_HEIGHT}>
-      <VeilHeader displayName={displayName} />
-
-      <HonestyBanner compact />
+      <VeilHeader
+        displayName={displayName}
+        subtitle={`Welcome back, ${displayName.split(" ")[0] ?? displayName}`}
+      />
 
       <VeilCard variant="hero">
         <View style={styles.heroTop}>
           <VeilBadge
-            label={
-              networkStatus?.operational
-                ? "Shielded • Live Network"
-                : "Shielded • Local Preview"
-            }
-            tone={networkStatus?.operational ? "shielded" : "warning"}
+            label={networkStatus?.operational ? "Private Account" : "Preview Mode"}
+            tone={networkStatus?.operational ? "shielded" : "neutral"}
             dot
           />
           <Pressable
             onPress={toggleHideBalances}
             accessibilityRole="button"
-            accessibilityLabel={hideBalances ? "Reveal shielded balance" : "Mask shielded balance"}
+            accessibilityLabel={hideBalances ? "Reveal balance" : "Hide balance"}
             style={({ pressed }) => [
               styles.maskButton,
               { backgroundColor: theme.surfaceContainerHigh },
@@ -92,28 +94,28 @@ export default function HomeDashboardScreen() {
         </View>
 
         <View style={styles.balanceBlock}>
-          <Text style={[styles.heroOverline, { color: theme.outline }]}>SHIELDED BALANCE</Text>
+          <Text style={[styles.heroOverline, { color: theme.outline }]}>VEIL BALANCE</Text>
           <Text style={[styles.heroAmount, { color: theme.onHeroCard }]}>{formattedBalance}</Text>
           <Text style={[styles.heroCaption, { color: theme.outline }]} numberOfLines={1}>
             {payAddress
-              ? `Pay Address: ${payAddress.slice(0, 14)}…${payAddress.slice(-8)}`
-              : "Unlock keyring in Onboarding to derive Pay Address"}
+              ? `Private ID · ${payAddress.slice(0, 12)}…${payAddress.slice(-6)}`
+              : "Activate your private vault to receive funds"}
           </Text>
         </View>
 
         <View style={styles.heroCtaRow}>
           <VeilButton
-            label="Send Shielded"
+            label="Send Money"
             variant="heroInverse"
             size="sm"
             onPress={() => router.push("/pay")}
             style={styles.flexOne}
           />
           <VeilButton
-            label={payAddress ? "Wallet Ready" : "Unlock Wallet"}
+            label={payAddress ? "Security" : "Unlock Vault"}
             variant="secondary"
             size="sm"
-            onPress={() => router.push("/onboarding")}
+            onPress={() => router.push(payAddress ? "/settings" : "/onboarding")}
             style={styles.flexOne}
           />
         </View>
@@ -158,8 +160,7 @@ export default function HomeDashboardScreen() {
           <View style={styles.rowBetween}>
             <View style={styles.flexOne}>
               <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
-                {pendingRequests.length} Pending Split Request
-                {pendingRequests.length > 1 ? "s" : ""}
+                {pendingRequests.length} Pending Request{pendingRequests.length > 1 ? "s" : ""}
               </Text>
               <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
                 Next due: {pendingRequests[0]?.amount} {pendingRequests[0]?.token}
@@ -180,7 +181,7 @@ export default function HomeDashboardScreen() {
 
       <View style={styles.section}>
         <View style={styles.rowBetween}>
-          <Text style={[styles.sectionHead, { color: theme.onSurface }]}>Private Groups</Text>
+          <Text style={[styles.sectionHead, { color: theme.onSurface }]}>My Groups</Text>
           <Pressable onPress={() => router.push("/(tabs)/groups")}>
             <Text style={[styles.linkText, { color: theme.primary }]}>See all</Text>
           </Pressable>
@@ -188,8 +189,8 @@ export default function HomeDashboardScreen() {
 
         {groups.length === 0 ? (
           <EmptyState
-            title="No private groups yet"
-            message="Create a group and share a WhatsApp invitation link to split expenses privately."
+            title="No groups yet"
+            message="Create a group and invite friends over WhatsApp to split trips, dinners, or gifts."
             actionLabel="Create Group"
             onAction={() => router.push("/(tabs)/groups")}
           />
@@ -209,11 +210,11 @@ export default function HomeDashboardScreen() {
                       style={[styles.caption, { color: theme.onSurfaceVariant }]}
                       numberOfLines={1}
                     >
-                      {group.description ?? `${group.network.toUpperCase()} • ${group.token}`}
+                      {group.description ?? `Goal ${group.contributionTarget} ${group.token}`}
                     </Text>
                   </View>
                   <VeilBadge
-                    label={`Target ${group.contributionTarget} ${group.token}`}
+                    label={`${group.contributionTarget} ${group.token}`}
                     tone="neutral"
                   />
                 </View>
@@ -227,14 +228,14 @@ export default function HomeDashboardScreen() {
         <View style={styles.rowBetween}>
           <Text style={[styles.sectionHead, { color: theme.onSurface }]}>Recent Activity</Text>
           <Pressable onPress={() => router.push("/(tabs)/activity")}>
-            <Text style={[styles.linkText, { color: theme.primary }]}>Full log</Text>
+            <Text style={[styles.linkText, { color: theme.primary }]}>See all</Text>
           </Pressable>
         </View>
 
         {history.length === 0 ? (
           <EmptyState
-            title="No recent activity"
-            message="Prepared or local-test shielded payments appear here with honest verification badges."
+            title="No activity yet"
+            message="Your private payments and group settlements will appear here."
           />
         ) : (
           <View style={styles.listGap}>
@@ -254,7 +255,7 @@ export default function HomeDashboardScreen() {
                       {formatMaskedAmount(entry.amountDecimal, entry.tokenSymbol, hideBalances)}
                     </Text>
                     <VeilBadge
-                      label={entry.status === "local_simulated" ? "Local Test" : entry.status}
+                      label={entry.status === "local_simulated" ? "Preview" : entry.status}
                       tone={entry.status === "confirmed" ? "shielded" : "warning"}
                     />
                   </View>

@@ -13,7 +13,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ErrorState } from "../components/ErrorState";
-import { HonestyBanner } from "../components/HonestyBanner";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
@@ -37,15 +36,11 @@ export default function PayScreen() {
   const biometricLockEnabled = useThemePreferencesStore((s) => s.biometricLockEnabled);
   const { dataStore, paymentGateway } = useVeilServices();
 
-  const [recipientAddress, setRecipientAddress] = useState(
-    "anoma_pay_test_recipient_pool_9x7k",
-  );
-  const [totalAmount, setTotalAmount] = useState(params.amount ?? "25.00");
-  const [splitPeople, setSplitPeople] = useState(params.mode === "split" ? "3" : "1");
+  const [recipientAddress, setRecipientAddress] = useState("");
+  const [totalAmount, setTotalAmount] = useState(params.amount ?? "");
+  const [splitPeople, setSplitPeople] = useState(params.mode === "split" ? "2" : "1");
   const [tokenSymbol, setTokenSymbol] = useState("USDT");
-  const [memo, setMemo] = useState(
-    params.groupId ? "Group pool contribution" : "Shielded transfer",
-  );
+  const [memo, setMemo] = useState("");
   const [prepared, setPrepared] = useState<PreparedPaymentSummary | null>(null);
   const [receipt, setReceipt] = useState<PaymentSubmissionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +49,7 @@ export default function PayScreen() {
     queryKey: ["session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const perPersonAmount = useMemo(() => {
     const total = Number(totalAmount);
@@ -66,9 +61,15 @@ export default function PayScreen() {
   const prepareMutation = useMutation({
     mutationFn: async () => {
       const trimmed = recipientAddress.trim();
+      if (!trimmed) {
+        throw new Error("Enter the recipient's VEIL ID.");
+      }
       const validFormat = validatePayAddress(trimmed);
-      if (!validFormat && trimmed.length < 10) {
-        throw new Error("Enter a valid recipient Anoma Pay Address.");
+      if (!validFormat) {
+        throw new Error("The recipient VEIL ID is invalid. Please double-check and try again.");
+      }
+      if (!Number(perPersonAmount) || Number(perPersonAmount) <= 0) {
+        throw new Error("Enter an amount greater than 0.");
       }
       const idempotencyKey = `veil-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       return preparePaymentWithFee(paymentGateway, {
@@ -78,7 +79,7 @@ export default function PayScreen() {
           {
             payAddress: trimmed,
             amountDecimal: perPersonAmount,
-            label: params.groupId ? "Group Pool" : "Recipient",
+            label: params.groupId ? "Group Split" : "Recipient",
           },
         ],
         groupId:
@@ -103,44 +104,46 @@ export default function PayScreen() {
 
   const submitMutation = useMutation({
     mutationFn: async () => {
-      if (!prepared) throw new Error("Prepare payment before submitting.");
+      if (!prepared) throw new Error("Review payment details before sending.");
 
       if (biometricLockEnabled) {
         const bioAvailable = await isBiometricAuthAvailable();
         if (bioAvailable) {
           const auth = await LocalAuthentication.authenticateAsync({
-            promptMessage: "Authorize VEIL shielded payment",
+            promptMessage: "Confirm VEIL payment",
             cancelLabel: "Cancel",
           });
           if (!auth.success) {
-            throw new Error("Biometric confirmation was cancelled.");
+            throw new Error("Authentication was cancelled.");
           }
         }
       }
 
       const result = await executePreparedPayment(paymentGateway, prepared.preparation);
 
-      await dataStore.transactions.recordReference({
-        userId,
-        groupId:
-          params.groupId && /^[0-9a-f-]{36}$/i.test(params.groupId) ? params.groupId : null,
-        requestId: result.requestId,
-        network: prepared.preparation.network,
-        tokenSymbol: prepared.preparation.tokenSymbol,
-        direction: "sent",
-        title: memo.trim() || "Shielded Payment",
-        status: result.status,
-        isAuthoritative: result.isAuthoritativeOnChain,
-        onChainTxHash: null,
-      });
-
-      if (params.groupId) {
-        await dataStore.attestations.submitSelfAttestation({
-          groupId: params.groupId,
-          requestId: params.requestId ?? null,
+      if (userId) {
+        await dataStore.transactions.recordReference({
           userId,
-          evidenceReference: result.requestId,
+          groupId:
+            params.groupId && /^[0-9a-f-]{36}$/i.test(params.groupId) ? params.groupId : null,
+          requestId: result.requestId,
+          network: prepared.preparation.network,
+          tokenSymbol: prepared.preparation.tokenSymbol,
+          direction: "sent",
+          title: memo.trim() || "Private Payment",
+          status: result.status,
+          isAuthoritative: result.isAuthoritativeOnChain,
+          onChainTxHash: null,
         });
+
+        if (params.groupId) {
+          await dataStore.attestations.submitSelfAttestation({
+            groupId: params.groupId,
+            requestId: params.requestId ?? null,
+            userId,
+            evidenceReference: result.requestId,
+          });
+        }
       }
 
       return result;
@@ -161,9 +164,7 @@ export default function PayScreen() {
 
   return (
     <ScreenContainer>
-      <VeilHeader title="Shielded Payment" subtitle="Zero-knowledge intent via Anoma" showBack />
-
-      <HonestyBanner />
+      <VeilHeader title="Send Payment" subtitle="Private peer-to-peer transfer" showBack />
 
       {error ? <ErrorState title="Payment notice" message={error} /> : null}
 
@@ -171,28 +172,27 @@ export default function PayScreen() {
         <VeilCard variant="hero">
           <VeilBadge
             label={
-              receipt.isAuthoritativeOnChain
-                ? "CONFIRMED ON-CHAIN"
-                : "LOCAL TEST ADAPTER RECORD"
+              receipt.isAuthoritativeOnChain ? "Settled" : "Preview · Not Settled On-Chain"
             }
             tone={receipt.isAuthoritativeOnChain ? "shielded" : "warning"}
             dot
           />
           <Text style={[styles.receiptTitle, { color: theme.onHeroCard }]}>
             {receipt.isAuthoritativeOnChain
-              ? "Shielded Transfer Confirmed"
-              : "Local Payment Simulation Recorded"}
+              ? "Payment Sent Privately"
+              : "Preview Transfer Saved"}
           </Text>
           <Text style={[styles.caption, { color: theme.outline }]}>
-            {receipt.disclaimer ??
-              "Recorded locally with idempotency protection; never treated as an authoritative blockchain confirmation."}
+            {receipt.isAuthoritativeOnChain
+              ? "Your private transfer is confirmed."
+              : "This workspace is in preview mode without a live settlement network connection."}
           </Text>
           <Text style={[styles.monoLine, { color: theme.onHeroCard }]} selectable>
             Ref: {receipt.requestId}
           </Text>
           <View style={styles.rowGap}>
             <VeilButton
-              label="View Private Activity"
+              label="View Activity"
               variant="heroInverse"
               onPress={() => router.replace("/(tabs)/activity")}
             />
@@ -207,8 +207,8 @@ export default function PayScreen() {
         <>
           <VeilCard variant="elevated">
             <VeilInput
-              label="Recipient Pay Address"
-              placeholder="anoma_pay_..."
+              label="Recipient VEIL ID"
+              placeholder="Paste recipient VEIL ID"
               autoCapitalize="none"
               value={recipientAddress}
               onChangeText={setRecipientAddress}
@@ -217,7 +217,8 @@ export default function PayScreen() {
             <View style={styles.twoCol}>
               <View style={styles.flexOne}>
                 <VeilInput
-                  label="Total bill amount"
+                  label="Total amount"
+                  placeholder="0.00"
                   keyboardType="decimal-pad"
                   value={totalAmount}
                   onChangeText={setTotalAmount}
@@ -262,8 +263,8 @@ export default function PayScreen() {
             </View>
 
             <VeilInput
-              label="Private memo (local & optional)"
-              placeholder="Dinner split, travel pool..."
+              label="Note (optional)"
+              placeholder="Dinner, flights, shared split..."
               value={memo}
               onChangeText={setMemo}
             />
@@ -275,7 +276,7 @@ export default function PayScreen() {
               ]}
             >
               <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-                Your share per split
+                Your payment
               </Text>
               <Text style={[styles.amountMono, { color: theme.onSurface }]}>
                 {perPersonAmount} {tokenSymbol}
@@ -283,7 +284,7 @@ export default function PayScreen() {
             </View>
 
             <VeilButton
-              label="Prepare & Estimate Fee"
+              label="Review Payment"
               variant="secondary"
               loading={prepareMutation.isPending}
               onPress={() => prepareMutation.mutate()}
@@ -294,12 +295,10 @@ export default function PayScreen() {
             <VeilCard variant="outlined">
               <View style={styles.rowBetween}>
                 <Text style={[styles.sectionHead, { color: theme.onSurface }]}>
-                  Preparation Ready
+                  Review Summary
                 </Text>
                 <VeilBadge
-                  label={
-                    prepared.fee.isAuthoritative ? "Authoritative Fee" : "Estimated Local Fee"
-                  }
+                  label={prepared.fee.isAuthoritative ? "Live Fee" : "Preview"}
                   tone={prepared.fee.isAuthoritative ? "shielded" : "warning"}
                 />
               </View>
@@ -310,26 +309,16 @@ export default function PayScreen() {
                 </Text>
               </View>
               <View style={styles.detailRow}>
-                <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-                  Estimated Fee
-                </Text>
+                <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>Network fee</Text>
                 <Text style={[styles.amountMono, { color: theme.onSurface }]}>
                   {prepared.fee.totalEstimatedFee} {prepared.fee.tokenSymbol}
-                </Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-                  Payload Fingerprint
-                </Text>
-                <Text style={[styles.monoLine, { color: theme.outline }]} numberOfLines={1}>
-                  {prepared.preparation.payloadFingerprint}
                 </Text>
               </View>
               <VeilButton
                 label={
                   prepared.preparation.mode === "local_dev_simulation"
-                    ? "Submit Local Test Payment"
-                    : "Confirm & Submit Shielded Payment"
+                    ? "Save Preview Payment"
+                    : "Confirm & Send"
                 }
                 loading={submitMutation.isPending}
                 onPress={() => submitMutation.mutate()}

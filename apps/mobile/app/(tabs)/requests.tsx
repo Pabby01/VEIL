@@ -26,7 +26,7 @@ export default function RequestsScreen() {
   const [tab, setTab] = useState<"open" | "completed" | "all">("open");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
-  const [amount, setAmount] = useState("25");
+  const [amount, setAmount] = useState("");
   const [token, setToken] = useState("USDT");
   const [dueDays, setDueDays] = useState("3");
   const [formError, setFormError] = useState<string | null>(null);
@@ -36,16 +36,19 @@ export default function RequestsScreen() {
     queryKey: ["session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const groupsQuery = useQuery({
     queryKey: ["groups", userId],
-    queryFn: () => dataStore.groups.listGroups(userId),
+    enabled: Boolean(userId),
+    queryFn: () => (userId ? dataStore.groups.listGroups(userId) : Promise.resolve([])),
   });
 
   const requestsQuery = useQuery({
     queryKey: ["all-requests", userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
+      if (!userId) return { groups: [], requests: [] };
       const groups = await dataStore.groups.listGroups(userId);
       const lists = await Promise.all(groups.map((g) => dataStore.requests.listForGroup(g.id)));
       return {
@@ -57,10 +60,11 @@ export default function RequestsScreen() {
 
   const createRequestMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in to create a request.");
       const targetGroup =
         selectedGroupId || requestsQuery.data?.groups[0]?.id || groupsQuery.data?.[0]?.id;
       if (!targetGroup) {
-        throw new Error("Create a group first before creating a payment request.");
+        throw new Error("Create a group first before sending a payment request.");
       }
       const days = Math.max(1, Number(dueDays) || 3);
       return dataStore.requests.createRequest({
@@ -75,6 +79,7 @@ export default function RequestsScreen() {
       await queryClient.invalidateQueries({ queryKey: ["all-requests"] });
       await queryClient.invalidateQueries({ queryKey: ["mobile-dashboard"] });
       setModalOpen(false);
+      setAmount("");
       setFormError(null);
     },
     onError: (err) => {
@@ -105,7 +110,7 @@ export default function RequestsScreen() {
     });
     if (!opened) {
       setShareNote(
-        `WhatsApp is unavailable here. Deep link: veil://contribute?groupId=${req.groupId}&requestId=${req.id}`,
+        `WhatsApp unavailable here. Share link: veil://contribute?groupId=${req.groupId}&requestId=${req.id}`,
       );
     }
   };
@@ -113,9 +118,9 @@ export default function RequestsScreen() {
   return (
     <ScreenContainer bottomPadding={FLOATING_DOCK_HEIGHT}>
       <VeilHeader
-        title="Payment Requests"
-        subtitle="Split shares & shareable links"
-        rightActionLabel="+ Create"
+        title="Requests"
+        subtitle="Bill splits & group requests"
+        rightActionLabel="+ Request"
         onRightAction={() => setModalOpen(true)}
       />
 
@@ -162,8 +167,8 @@ export default function RequestsScreen() {
 
       {filteredRequests.length === 0 ? (
         <EmptyState
-          title="No requests in this view"
-          message="Create a split or contribution request and share it directly to your WhatsApp group."
+          title="No requests yet"
+          message="Request a contribution from a group and share it over WhatsApp."
           actionLabel="Create Request"
           onAction={() => setModalOpen(true)}
         />
@@ -174,12 +179,12 @@ export default function RequestsScreen() {
               <View style={styles.rowBetween}>
                 <View style={styles.flexOne}>
                   <Text style={[styles.title, { color: theme.onSurface }]}>
-                    {groupNameById.get(req.groupId) ?? "Private Group"}
+                    {groupNameById.get(req.groupId) ?? "Group"}
                   </Text>
                   <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
                     {req.dueAt
                       ? `Due ${new Date(req.dueAt).toLocaleDateString()}`
-                      : "Flexible due date"}
+                      : "No due date"}
                   </Text>
                 </View>
                 <View style={styles.rightAlign}>
@@ -196,7 +201,7 @@ export default function RequestsScreen() {
               <View style={styles.actionsRow}>
                 {req.status === "open" ? (
                   <VeilButton
-                    label="Settle Shielded"
+                    label="Pay Share"
                     size="sm"
                     onPress={() =>
                       router.push(
@@ -223,42 +228,49 @@ export default function RequestsScreen() {
 
       <VeilModal
         visible={modalOpen}
-        title="New Contribution Request"
+        title="New Payment Request"
         onClose={() => setModalOpen(false)}
       >
         {formError ? <ErrorState message={formError} /> : null}
         <Text style={[styles.label, { color: theme.onSurfaceVariant }]}>Select group</Text>
-        <View style={styles.groupChips}>
-          {groups.map((g) => {
-            const picked = (selectedGroupId || groups[0]?.id) === g.id;
-            return (
-              <Pressable
-                key={g.id}
-                onPress={() => setSelectedGroupId(g.id)}
-                style={[
-                  styles.groupChip,
-                  {
-                    backgroundColor: picked ? theme.primaryContainer : theme.surface,
-                    borderColor: picked ? theme.primary : theme.outlineVariant,
-                  },
-                ]}
-              >
-                <Text
+        {groups.length === 0 ? (
+          <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
+            Create a group in the Groups tab first.
+          </Text>
+        ) : (
+          <View style={styles.groupChips}>
+            {groups.map((g) => {
+              const picked = (selectedGroupId || groups[0]?.id) === g.id;
+              return (
+                <Pressable
+                  key={g.id}
+                  onPress={() => setSelectedGroupId(g.id)}
                   style={[
-                    styles.caption,
-                    { color: picked ? theme.onSurface : theme.onSurfaceVariant, fontWeight: "600" },
+                    styles.groupChip,
+                    {
+                      backgroundColor: picked ? theme.primaryContainer : theme.surface,
+                      borderColor: picked ? theme.primary : theme.outlineVariant,
+                    },
                   ]}
                 >
-                  {g.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Text
+                    style={[
+                      styles.caption,
+                      { color: picked ? theme.onSurface : theme.onSurfaceVariant, fontWeight: "600" },
+                    ]}
+                  >
+                    {g.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         <View style={styles.actionsRow}>
           <View style={styles.flexOne}>
             <VeilInput
               label="Amount"
+              placeholder="0.00"
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -266,7 +278,7 @@ export default function RequestsScreen() {
           </View>
           <View style={styles.flexOne}>
             <VeilInput
-              label="Token"
+              label="Currency"
               autoCapitalize="characters"
               value={token}
               onChangeText={setToken}
@@ -280,11 +292,11 @@ export default function RequestsScreen() {
           onChangeText={setDueDays}
         />
         <VeilButton
-          label="Publish Request"
+          label="Send Request"
           loading={createRequestMutation.isPending}
           onPress={() => {
             if (!Number(amount) || Number(amount) <= 0) {
-              setFormError("Enter a valid positive amount.");
+              setFormError("Enter a positive amount.");
               return;
             }
             createRequestMutation.mutate();

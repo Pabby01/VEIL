@@ -19,14 +19,14 @@ export default function WebGroupDetailPage() {
   const { dataStore } = useWebApp();
 
   const [reqOpen, setReqOpen] = useState(false);
-  const [reqAmount, setReqAmount] = useState("25");
+  const [reqAmount, setReqAmount] = useState("");
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: ["web-session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const detailQuery = useQuery({
     queryKey: ["web-group-detail", id],
@@ -44,6 +44,7 @@ export default function WebGroupDetailPage() {
 
   const createRequestMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in via Settings first.");
       if (!detailQuery.data?.group) throw new Error("Group missing");
       return dataStore.requests.createRequest({
         groupId: detailQuery.data.group.id,
@@ -75,7 +76,7 @@ export default function WebGroupDetailPage() {
       : 0;
 
   const handleInvite = async () => {
-    if (!group) return;
+    if (!group || !userId) return;
     const rawToken = generateInviteToken("veil_grp");
     await dataStore.invitations.createInvitation({
       groupId: group.id,

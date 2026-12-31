@@ -108,18 +108,25 @@ describe("@veil/shared", () => {
     expect(() => assertTransactionTransition("confirmed", "draft")).toThrow();
   });
 
-  it("provides LocalDevDataStore when Supabase credentials are absent and enforces RLS privacy invariants", async () => {
+  it("provides unseeded LocalDevDataStore when Supabase credentials are absent and enforces RLS privacy invariants", async () => {
     const store = createVeilDataStore({});
     expect(store.mode).toBe("local_dev_in_memory");
 
-    const session = await store.auth.getSession();
-    expect(session?.userId).toBeTruthy();
+    expect(await store.auth.getSession()).toBeNull();
 
-    const groups = await store.groups.listGroups(session!.userId);
-    expect(groups.length).toBeGreaterThanOrEqual(2);
+    const session = await store.auth.signUpWithEmail({
+      email: "alex@example.com",
+      password: "strongpassword",
+      username: "alex_m",
+      displayName: "Alex M",
+    });
+    expect(session.userId).toBeTruthy();
+
+    const initialGroups = await store.groups.listGroups(session.userId);
+    expect(initialGroups).toHaveLength(0);
 
     const created = await store.groups.createGroup({
-      creatorId: session!.userId,
+      creatorId: session.userId,
       name: "Seoul Sprint",
       description: "Team expenses",
       contributionTarget: "500.00",
@@ -134,7 +141,7 @@ describe("@veil/shared", () => {
 
     const req = await store.requests.createRequest({
       groupId: created.id,
-      createdBy: session!.userId,
+      createdBy: session.userId,
       amount: "125.00",
       token: "USDC",
       dueAt: null,

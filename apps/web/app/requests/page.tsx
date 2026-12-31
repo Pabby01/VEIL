@@ -14,18 +14,20 @@ export default function WebRequestsPage() {
   const [tab, setTab] = useState<"open" | "completed" | "all">("open");
   const [modalOpen, setModalOpen] = useState(false);
   const [groupId, setGroupId] = useState("");
-  const [amount, setAmount] = useState("25");
+  const [amount, setAmount] = useState("");
   const [token, setToken] = useState("USDT");
 
   const sessionQuery = useQuery({
     queryKey: ["web-session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const dataQuery = useQuery({
     queryKey: ["web-requests", userId],
+    enabled: Boolean(userId),
     queryFn: async () => {
+      if (!userId) return { groups: [], requests: [] };
       const groups = await dataStore.groups.listGroups(userId);
       const lists = await Promise.all(groups.map((g) => dataStore.requests.listForGroup(g.id)));
       return { groups, requests: lists.flat() };
@@ -34,6 +36,7 @@ export default function WebRequestsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in via Settings first.");
       const picked = groupId || dataQuery.data?.groups[0]?.id;
       if (!picked) throw new Error("Create a group first.");
       return dataStore.requests.createRequest({

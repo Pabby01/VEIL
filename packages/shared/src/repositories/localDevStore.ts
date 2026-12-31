@@ -34,11 +34,7 @@ export class LocalDevDataStore implements VeilDataStore {
   readonly mode = "local_dev_in_memory" as const;
 
   private seq = 1;
-  private session: AuthSession | null = {
-    userId: "10000000-0000-4000-8000-000000000001",
-    email: "maya@veil.local",
-    accessToken: "local-dev-session-token",
-  };
+  private session: AuthSession | null = null;
 
   private readonly profileMap = new Map<string, Profile>();
   private readonly groupMap = new Map<string, Group>();
@@ -49,135 +45,16 @@ export class LocalDevDataStore implements VeilDataStore {
   private readonly settlementList: Array<Settlement & { recipients: SettlementRecipient[] }> = [];
   private readonly txList: TransactionReference[] = [];
 
-  constructor() {
-    this.seedDefaults();
-  }
-
-  private seedDefaults(): void {
-    const mayaId = "10000000-0000-4000-8000-000000000001";
-    const liamId = "10000000-0000-4000-8000-000000000002";
-    const amaraId = "10000000-0000-4000-8000-000000000003";
-
-    this.profileMap.set(mayaId, {
-      id: mayaId,
-      username: "maya_chen",
-      displayName: "Maya Chen",
-      avatarUrl: null,
-    });
-    this.profileMap.set(liamId, {
-      id: liamId,
-      username: "liam_oconnor",
-      displayName: "Liam O'Connor",
-      avatarUrl: null,
-    });
-    this.profileMap.set(amaraId, {
-      id: amaraId,
-      username: "amara_kofi",
-      displayName: "Amara Kofi",
-      avatarUrl: null,
-    });
-
-    const lisbonId = "20000000-0000-4000-8000-000000000001";
-    const ramenId = "20000000-0000-4000-8000-000000000002";
-    const nowIso = new Date().toISOString();
-
-    this.groupMap.set(lisbonId, {
-      id: lisbonId,
-      name: "Lisbon Villa",
-      description: "Shared summer stay & private group expenses",
-      creatorId: mayaId,
-      contributionTarget: "2400.00",
-      token: "USDC",
-      network: "bsc-testnet",
-      status: "active",
-      createdAt: nowIso,
-    });
-    this.groupMap.set(ramenId, {
-      id: ramenId,
-      name: "Friday Ramen Club",
-      description: "Weekly dinner splits with friends",
-      creatorId: liamId,
-      contributionTarget: "170.00",
-      token: "USDC",
-      network: "bsc-testnet",
-      status: "active",
-      createdAt: nowIso,
-    });
-
-    this.memberList.push(
-      { groupId: lisbonId, userId: mayaId, role: "admin", joinedAt: nowIso },
-      { groupId: lisbonId, userId: liamId, role: "member", joinedAt: nowIso },
-      { groupId: lisbonId, userId: amaraId, role: "member", joinedAt: nowIso },
-      { groupId: ramenId, userId: liamId, role: "admin", joinedAt: nowIso },
-      { groupId: ramenId, userId: mayaId, role: "member", joinedAt: nowIso }
-    );
-
-    this.requestList.push(
-      {
-        id: "30000000-0000-4000-8000-000000000001",
-        groupId: ramenId,
-        amount: "42.50",
-        token: "USDC",
-        dueAt: null,
-        status: "open",
-      },
-      {
-        id: "30000000-0000-4000-8000-000000000002",
-        groupId: lisbonId,
-        amount: "480.00",
-        token: "USDC",
-        dueAt: null,
-        status: "open",
-      }
-    );
-
-    this.attestationList.push(
-      {
-        id: "40000000-0000-4000-8000-000000000001",
-        groupId: lisbonId,
-        userId: mayaId,
-        verificationStatus: "self_attested",
-        confirmedAt: null,
-        evidenceReference: "local_dev_sample_attestation",
-      },
-      {
-        id: "40000000-0000-4000-8000-000000000002",
-        groupId: lisbonId,
-        userId: liamId,
-        verificationStatus: "self_attested",
-        confirmedAt: null,
-        evidenceReference: null,
-      }
-    );
-
-    this.txList.push({
-      id: "50000000-0000-4000-8000-000000000001",
-      userId: mayaId,
-      groupId: lisbonId,
-      requestId: "local_sample_req_001",
-      network: "bsc-testnet",
-      tokenSymbol: "USDC",
-      direction: "sent",
-      title: "Lisbon Villa · Local Dev Workflow Sample",
-      status: "local_simulated",
-      isAuthoritative: false,
-      onChainTxHash: null,
-      createdAt: nowIso,
-    });
-  }
-
   readonly auth = {
     getSession: async () => this.session,
     signInWithEmail: async (email: string, password: string): Promise<AuthSession> => {
       if (!email.includes("@") || password.length < 6) {
         throw new ValidationError("Enter a valid email and password (min 6 characters)");
       }
-      const userId =
-        email.toLowerCase() === "maya@veil.local"
-          ? "10000000-0000-4000-8000-000000000001"
-          : makeUuid(`local-user:${email.toLowerCase()}`);
+      const normalized = email.trim().toLowerCase();
+      const userId = makeUuid(`local-user:${normalized}`);
       if (!this.profileMap.has(userId)) {
-        const prefix = email.split("@")[0]?.replace(/[^a-z0-9_]/gi, "_").toLowerCase() || "user";
+        const prefix = normalized.split("@")[0]?.replace(/[^a-z0-9_]/gi, "_") || "user";
         this.profileMap.set(userId, {
           id: userId,
           username: prefix.slice(0, 24).padEnd(3, "0"),
@@ -185,7 +62,7 @@ export class LocalDevDataStore implements VeilDataStore {
           avatarUrl: null,
         });
       }
-      this.session = { userId, email, accessToken: `local-dev-${userId}` };
+      this.session = { userId, email: normalized, accessToken: `local-dev-${userId}` };
       return this.session;
     },
     signUpWithEmail: async (input: {

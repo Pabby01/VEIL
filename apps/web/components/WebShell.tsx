@@ -81,17 +81,26 @@ export function WebShell({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <span
+            className={`veil-badge ${
+              paymentGateway.mode === "anoma_live" ? "veil-badge-shielded" : "veil-badge-warning"
+            }`}
+            style={{ alignSelf: "flex-start" }}
+          >
+            {paymentGateway.mode === "anoma_live" ? "Network Connected" : "Preview Mode"}
+          </span>
           <button
             type="button"
             className="veil-btn veil-btn-secondary"
             style={{ width: "100%", justifyContent: "space-between", fontSize: 13 }}
             onClick={toggleTheme}
           >
-            <span>{themeMode === "dark" ? "Obsidian Dark" : "Kinetic Light"}</span>
+            <span>{themeMode === "dark" ? "Obsidian Dark" : "Daylight Light"}</span>
             <span>Switch</span>
           </button>
           <p style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.4 }}>
-            Web Companion • Shielded private keys remain on mobile SecureStore.
+            {dataStore.mode === "supabase_rls" ? "Cloud synced" : "Local session"} • Private vault
+            stays on your mobile device.
           </p>
         </div>
       </aside>
@@ -114,28 +123,6 @@ export function WebShell({
           </div>
           {action}
         </header>
-
-        <section
-          aria-label="Environment notice"
-          className="veil-card"
-          style={{
-            background: "var(--warning-bg)",
-            borderColor: "var(--warning)",
-            padding: "12px 16px",
-          }}
-        >
-          <p style={{ fontSize: 12, fontWeight: 700, color: "var(--warning)" }}>
-            HONEST ENVIRONMENT STATUS •{" "}
-            {paymentGateway.mode === "local_dev_simulation"
-              ? "LOCAL TEST ADAPTER"
-              : "ANOMA GATEWAY"}{" "}
-            / {dataStore.mode === "local_dev_in_memory" ? "LOCAL PREVIEW STORE" : "SUPABASE RLS"}
-          </p>
-          <p style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
-            Web coordinates invitations, split tracking, and preview states without accessing
-            non-custodial mobile keys. Simulated payments never represent live on-chain finality.
-          </p>
-        </section>
 
         {children}
       </main>

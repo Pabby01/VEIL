@@ -1,38 +1,39 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { veilBrand, veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ErrorState } from "../components/ErrorState";
-import { HonestyBanner } from "../components/HonestyBanner";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
 import { VeilCard } from "../components/VeilCard";
 import { VeilInput } from "../components/VeilInput";
-import { useVeilTheme } from "../providers/themeStore";
+import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
 import { useVeilServices } from "../providers/veilServices";
 import { useWalletStore } from "../providers/walletStore";
 
 export default function AuthScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { inviteToken } = useLocalSearchParams<{ inviteToken?: string }>();
   const theme = useVeilTheme();
+  const themeMode = useThemePreferencesStore((s) => s.themeMode);
+  const toggleThemeMode = useThemePreferencesStore((s) => s.toggleThemeMode);
   const { dataStore } = useVeilServices();
   const unlocked = useWalletStore((s) => s.unlocked);
 
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signup" | "signin">("signup");
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [username, setUsername] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const handleSubmit = async () => {
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail.includes("@")) {
-      setError("Enter a valid email address.");
+      setError("Please enter a valid email address.");
       return;
     }
     if (password.length < 6) {
@@ -42,27 +43,31 @@ export default function AuthScreen() {
 
     setLoading(true);
     setError(null);
-    setNotice(null);
 
     try {
-      const session =
-        mode === "signin"
-          ? await dataStore.auth.signInWithEmail(trimmedEmail, password)
-          : await dataStore.auth.signUpWithEmail({
-              email: trimmedEmail,
-              password,
-              displayName: displayName.trim() || trimmedEmail.split("@")[0] || "VEIL Member",
-              username:
-                username.trim() ||
-                (trimmedEmail.split("@")[0] ?? "member")
-                  .toLowerCase()
-                  .replace(/[^a-z0-9_]/g, "_"),
-            });
+      const cleanName = displayName.trim() || trimmedEmail.split("@")[0] || "Member";
+      const username = (trimmedEmail.split("@")[0] ?? "member")
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_")
+        .slice(0, 24)
+        .padEnd(3, "0");
+
+      if (mode === "signin") {
+        await dataStore.auth.signInWithEmail(trimmedEmail, password);
+      } else {
+        await dataStore.auth.signUpWithEmail({
+          email: trimmedEmail,
+          password,
+          displayName: cleanName,
+          username,
+        });
+      }
 
       if (inviteToken) {
-        const redeemed = await dataStore.invitations.redeemInvitation(inviteToken);
-        setNotice(`Joined group (${redeemed.groupId}) securely as ${session.email}.`);
+        await dataStore.invitations.redeemInvitation(inviteToken);
       }
+
+      await queryClient.invalidateQueries({ queryKey: ["session"] });
 
       if (unlocked) {
         router.replace("/(tabs)");
@@ -74,7 +79,7 @@ export default function AuthScreen() {
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
+      setError(err instanceof Error ? err.message : "Could not sign in right now.");
     } finally {
       setLoading(false);
     }
@@ -82,19 +87,54 @@ export default function AuthScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.hero}>
-        <View style={styles.brandRow}>
-          <Text style={[styles.brand, { color: theme.primary }]}>{veilBrand.name}</Text>
-          <VeilBadge label="Zero-Leak Social Pay" tone="shielded" dot />
+      <View style={styles.topBar}>
+        <View style={styles.brandMark}>
+          <View style={[styles.logoBox, { backgroundColor: theme.primary }]}>
+            <Text style={[styles.logoGlyph, { color: theme.onPrimary }]}>V</Text>
+          </View>
+          <Text style={[styles.brandName, { color: theme.onSurface }]}>{veilBrand.name}</Text>
         </View>
-        <Text style={[styles.title, { color: theme.onSurface }]}>{veilBrand.tagline}</Text>
-        <Text style={[styles.subtitle, { color: theme.onSurfaceVariant }]}>
-          Coordinate private group splits via WhatsApp while keeping your Anoma shielded keyring
-          exclusively on your device.
-        </Text>
+
+        <Pressable
+          onPress={toggleThemeMode}
+          style={[
+            styles.themeToggle,
+            { backgroundColor: theme.surfaceContainerLow, borderColor: theme.outlineVariant },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Toggle color theme"
+        >
+          <Text style={[styles.themeText, { color: theme.onSurfaceVariant }]}>
+            {themeMode === "dark" ? "Light" : "Dark"}
+          </Text>
+        </Pressable>
       </View>
 
-      <HonestyBanner />
+      <View
+        style={[
+          styles.visualCard,
+          { backgroundColor: theme.surfaceContainerLow, borderColor: theme.outlineVariant },
+        ]}
+      >
+        <View style={[styles.shieldRingOuter, { borderColor: theme.primaryContainer }]}>
+          <View
+            style={[
+              styles.shieldRingInner,
+              { backgroundColor: theme.primaryContainer, borderColor: theme.primary },
+            ]}
+          >
+            <Text style={[styles.shieldMark, { color: theme.primary }]}>◆</Text>
+          </View>
+        </View>
+        <VeilBadge label="Protected by Anoma Privacy" tone="shielded" dot />
+      </View>
+
+      <View style={styles.heroCopy}>
+        <Text style={[styles.headline, { color: theme.onSurface }]}>{veilBrand.tagline}</Text>
+        <Text style={[styles.subtitle, { color: theme.onSurfaceVariant }]}>
+          Split bills, pool trip funds, and send private payments to friends in seconds.
+        </Text>
+      </View>
 
       {inviteToken ? (
         <VeilCard
@@ -105,21 +145,15 @@ export default function AuthScreen() {
           }}
         >
           <Text style={[styles.inviteTitle, { color: theme.onSecondaryContainer }]}>
-            WhatsApp Group Invitation Ready
+            Group invitation attached
           </Text>
           <Text style={[styles.inviteCopy, { color: theme.onSurface }]}>
-            Sign in or create an account to redeem your invite token securely.
+            Continue below to accept your invitation and join the group.
           </Text>
         </VeilCard>
       ) : null}
 
-      {notice ? (
-        <VeilCard variant="outlined">
-          <Text style={[styles.inviteCopy, { color: theme.secondary }]}>{notice}</Text>
-        </VeilCard>
-      ) : null}
-
-      {error ? <ErrorState title="Unable to authenticate" message={error} /> : null}
+      {error ? <ErrorState title="Check your details" message={error} /> : null}
 
       <VeilCard variant="elevated">
         <View
@@ -128,13 +162,18 @@ export default function AuthScreen() {
             { backgroundColor: theme.surface, borderColor: theme.outlineVariant },
           ]}
         >
-          {(["signin", "signup"] as const).map((item) => {
-            const active = mode === item;
+          {(
+            [
+              { key: "signup", label: "Create Account" },
+              { key: "signin", label: "Sign In" },
+            ] as const
+          ).map((item) => {
+            const active = mode === item.key;
             return (
               <Pressable
-                key={item}
+                key={item.key}
                 onPress={() => {
-                  setMode(item);
+                  setMode(item.key);
                   setError(null);
                 }}
                 style={[styles.modePill, active && { backgroundColor: theme.surfaceContainer }]}
@@ -147,7 +186,7 @@ export default function AuthScreen() {
                     { color: active ? theme.onSurface : theme.outline },
                   ]}
                 >
-                  {item === "signin" ? "Sign In" : "Create Account"}
+                  {item.label}
                 </Text>
               </Pressable>
             );
@@ -156,58 +195,38 @@ export default function AuthScreen() {
 
         <View style={styles.form}>
           {mode === "signup" ? (
-            <>
-              <VeilInput
-                label="Display name"
-                placeholder="e.g. Amara O."
-                value={displayName}
-                onChangeText={setDisplayName}
-              />
-              <VeilInput
-                label="Handle"
-                placeholder="amara_v"
-                autoCapitalize="none"
-                value={username}
-                onChangeText={setUsername}
-                prefix="@"
-              />
-            </>
+            <VeilInput
+              label="Your name"
+              placeholder="e.g. Jordan"
+              value={displayName}
+              onChangeText={setDisplayName}
+            />
           ) : null}
 
           <VeilInput
-            label="Email address"
-            placeholder="you@domain.com"
+            label="Email"
+            placeholder="name@example.com"
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
             onChangeText={setEmail}
-            hint="Used for Supabase social group access only — never linked to private keys."
           />
 
           <VeilInput
             label="Password"
-            placeholder="Minimum 6 characters"
+            placeholder="At least 6 characters"
             secureTextEntry
             value={password}
             onChangeText={setPassword}
           />
 
           <VeilButton
-            label={mode === "signin" ? "Sign in & continue" : "Create VEIL account"}
+            label={mode === "signup" ? "Create Your Account" : "Sign In"}
             loading={loading}
             onPress={() => {
               void handleSubmit();
             }}
           />
-
-          {dataStore.mode === "local_dev_in_memory" ? (
-            <VeilButton
-              label="Continue with Local Preview Session"
-              variant="ghost"
-              size="sm"
-              onPress={() => router.replace("/onboarding")}
-            />
-          ) : null}
         </View>
       </VeilCard>
     </ScreenContainer>
@@ -215,24 +234,78 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    gap: veilSpacing.xs,
-    marginTop: veilSpacing.sm,
-  },
-  brandRow: {
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  brand: {
-    ...veilTypography.titleLg,
-    letterSpacing: 2,
+  brandMark: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: veilSpacing.sm,
   },
-  title: {
-    ...veilTypography.title,
+  logoBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoGlyph: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  brandName: {
+    ...veilTypography.titleLg,
+    letterSpacing: 1.5,
+  },
+  themeToggle: {
+    paddingHorizontal: veilSpacing.md,
+    paddingVertical: veilSpacing.xs,
+    borderRadius: veilRadii.pill,
+    borderWidth: 1,
+  },
+  themeText: {
+    ...veilTypography.caption,
+    fontWeight: "600",
+  },
+  visualCard: {
+    borderWidth: 1,
+    borderRadius: veilRadii.xl,
+    paddingVertical: veilSpacing.xl,
+    paddingHorizontal: veilSpacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: veilSpacing.md,
+  },
+  shieldRingOuter: {
+    width: 84,
+    height: 84,
+    borderRadius: veilRadii.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shieldRingInner: {
+    width: 58,
+    height: 58,
+    borderRadius: veilRadii.pill,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shieldMark: {
+    fontSize: 24,
+    fontWeight: "700",
+  },
+  heroCopy: {
+    gap: veilSpacing.xs,
+  },
+  headline: {
+    ...veilTypography.headlineLgMobile,
   },
   subtitle: {
-    ...veilTypography.body,
+    ...veilTypography.bodyLg,
   },
   inviteTitle: {
     ...veilTypography.headline,

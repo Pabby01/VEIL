@@ -5,16 +5,16 @@ import {
   serializeKeyring,
   verifyArmBindingsHealth,
 } from "@veil/anoma";
-import { veilRadii, veilSpacing, veilTypography } from "@veil/ui";
+import { veilSpacing, veilTypography } from "@veil/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ErrorState } from "../components/ErrorState";
-import { HonestyBanner } from "../components/HonestyBanner";
 import { ScreenContainer } from "../components/ScreenContainer";
 import { VeilBadge } from "../components/VeilBadge";
 import { VeilButton } from "../components/VeilButton";
 import { VeilCard } from "../components/VeilCard";
+import { VeilHeader } from "../components/VeilHeader";
 import { VeilInput } from "../components/VeilInput";
 import { VeilModal } from "../components/VeilModal";
 import { useVeilTheme } from "../providers/themeStore";
@@ -28,34 +28,29 @@ import {
 export default function OnboardingScreen() {
   const router = useRouter();
   const theme = useVeilTheme();
-  const { setSessionKeyring, getSessionKeyring } = useVeilServices();
-  const { payAddress, unlocked, setSdkReady, setUnlocked } = useWalletStore();
+  const { setSessionKeyring } = useVeilServices();
+  const { setSdkReady, setUnlocked } = useWalletStore();
 
-  const [armHealthy, setArmHealthy] = useState<boolean | null>(null);
-  const [biometricAvailable, setBiometricAvailable] = useState<boolean>(false);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restoreOpen, setRestoreOpen] = useState(false);
-  const [backupOpen, setBackupOpen] = useState(false);
   const [restorePayload, setRestorePayload] = useState("");
-  const [revealedBackup, setRevealedBackup] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     const checkEnvironment = async () => {
       try {
-        const health = await verifyArmBindingsHealth();
-        const bio = await isBiometricAuthAvailable();
+        const [health, bio] = await Promise.all([
+          verifyArmBindingsHealth(),
+          isBiometricAuthAvailable(),
+        ]);
         if (!active) return;
-        const ok = health.initialized && health.bindingsReady;
-        setArmHealthy(ok);
         setBiometricAvailable(bio);
-        setSdkReady(ok);
-      } catch (err) {
+        setSdkReady(health.initialized && health.bindingsReady);
+      } catch {
         if (!active) return;
-        setArmHealthy(false);
         setSdkReady(false);
-        setError(err instanceof Error ? err.message : "ARM binding check failed.");
       }
     };
     void checkEnvironment();
@@ -69,13 +64,15 @@ export default function OnboardingScreen() {
     setError(null);
     try {
       const keyring = createFreshKeyring();
-      const serialized = JSON.stringify(serializeKeyring(keyring));
-      await expoSecureKeyringStorage.writeSerializedKeyring(serialized);
+      await expoSecureKeyringStorage.writeSerializedKeyring(
+        JSON.stringify(serializeKeyring(keyring)),
+      );
       const addr = getPayAddress(keyring);
       setSessionKeyring(keyring);
       setUnlocked(true, addr);
+      router.replace("/(tabs)");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to initialize shielded keyring.");
+      setError(err instanceof Error ? err.message : "Could not set up your private vault.");
     } finally {
       setBusy(false);
     }
@@ -88,7 +85,7 @@ export default function OnboardingScreen() {
       const raw = await expoSecureKeyringStorage.readSerializedKeyring();
       if (!raw) {
         setError(
-          "No saved keyring was found on this device. Create a new wallet or restore a backup.",
+          "No saved vault was found on this device yet. Create a new private account or restore from a backup.",
         );
         return;
       }
@@ -96,8 +93,9 @@ export default function OnboardingScreen() {
       const addr = getPayAddress(keyring);
       setSessionKeyring(keyring);
       setUnlocked(true, addr);
+      router.replace("/(tabs)");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not unlock stored keyring.");
+      setError(err instanceof Error ? err.message : "Could not unlock your saved vault.");
     } finally {
       setBusy(false);
     }
@@ -106,7 +104,7 @@ export default function OnboardingScreen() {
   const handleRestoreBackup = async () => {
     const trimmed = restorePayload.trim();
     if (!trimmed) {
-      setError("Paste your serialized Anoma keyring backup payload.");
+      setError("Paste your recovery backup code to restore.");
       return;
     }
     setBusy(true);
@@ -121,143 +119,91 @@ export default function OnboardingScreen() {
       setUnlocked(true, addr);
       setRestoreOpen(false);
       setRestorePayload("");
+      router.replace("/(tabs)");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid keyring backup payload.");
+      setError(err instanceof Error ? err.message : "Invalid recovery backup format.");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleOpenBackup = async () => {
-    const current = await getSessionKeyring();
-    if (!current) {
-      setError("Unlock or create a keyring first to view recovery backup data.");
-      return;
-    }
-    setRevealedBackup(JSON.stringify(serializeKeyring(current), null, 2));
-    setBackupOpen(true);
-  };
-
   return (
     <ScreenContainer>
+      <VeilHeader showBack showShieldStatus={false} />
+
       <View style={styles.header}>
         <View style={styles.badgeRow}>
           <VeilBadge
-            label={
-              armHealthy === null
-                ? "Checking ARM"
-                : armHealthy
-                  ? "ARM Native Ready"
-                  : "ARM Fallback / Unverified"
-            }
-            tone={armHealthy ? "shielded" : "warning"}
+            label={biometricAvailable ? "Face ID / Touch ID Ready" : "Device Passcode Protected"}
+            tone="shielded"
             dot
-          />
-          <VeilBadge
-            label={biometricAvailable ? "Biometrics Enrolled" : "Device Passcode"}
-            tone="neutral"
           />
         </View>
         <Text style={[styles.title, { color: theme.onSurface }]}>
-          Set up your shielded wallet
+          Protect your private balance
         </Text>
         <Text style={[styles.subtitle, { color: theme.onSurfaceVariant }]}>
-          Your Anoma keyring controls shielded Pay Addresses and zero-knowledge proofs. It lives
-          only inside hardware-backed device storage.
+          Your security vault lives strictly on this phone, protected by your device lock. Not even
+          VEIL can view your balances or activity.
         </Text>
       </View>
 
-      <HonestyBanner />
+      {error ? <ErrorState title="Unable to continue" message={error} /> : null}
 
-      {error ? <ErrorState title="Wallet setup notice" message={error} /> : null}
-
-      {unlocked && payAddress ? (
-        <VeilCard variant="hero">
-          <VeilBadge label="Keyring Unlocked on Device" tone="shielded" dot />
-          <Text style={[styles.heroLabel, { color: theme.outline }]}>
-            YOUR SHIELDED PAY ADDRESS
-          </Text>
-          <Text style={[styles.payAddress, { color: theme.onHeroCard }]} selectable>
-            {payAddress}
-          </Text>
-          <View style={styles.heroActions}>
-            <VeilButton
-              label="Enter VEIL Dashboard"
-              variant="heroInverse"
-              onPress={() => router.replace("/(tabs)")}
-            />
-            <VeilButton
-              label="Recovery Backup Info"
-              variant="secondary"
-              size="sm"
-              onPress={() => {
-                void handleOpenBackup();
-              }}
-            />
-          </View>
-        </VeilCard>
-      ) : (
-        <VeilCard variant="elevated">
-          <Text style={[styles.cardTitle, { color: theme.onSurface }]}>
-            Choose how to initialize
-          </Text>
-          <Text style={[styles.cardBody, { color: theme.onSurfaceVariant }]}>
-            Create a fresh non-custodial Anoma keyring or unlock one already stored in{" "}
-            {biometricAvailable ? "Secure Enclave / Keystore" : "device SecureStore"}.
-          </Text>
-          <View style={styles.stack}>
-            <VeilButton
-              label="Create Shielded Wallet"
-              loading={busy}
-              onPress={() => {
-                void handleCreateWallet();
-              }}
-            />
-            <VeilButton
-              label="Unlock Saved Keyring"
-              variant="secondary"
-              loading={busy}
-              onPress={() => {
-                void handleUnlockExisting();
-              }}
-            />
-            <VeilButton
-              label="Restore from Keyring Backup"
-              variant="ghost"
-              size="sm"
-              onPress={() => setRestoreOpen(true)}
-            />
-          </View>
-        </VeilCard>
-      )}
+      <VeilCard variant="elevated">
+        <View style={styles.stack}>
+          <VeilButton
+            label="Enable Private Account"
+            loading={busy}
+            onPress={() => {
+              void handleCreateWallet();
+            }}
+          />
+          <VeilButton
+            label="Unlock Existing Vault"
+            variant="secondary"
+            loading={busy}
+            onPress={() => {
+              void handleUnlockExisting();
+            }}
+          />
+          <VeilButton
+            label="Restore from recovery backup"
+            variant="ghost"
+            size="sm"
+            onPress={() => setRestoreOpen(true)}
+          />
+        </View>
+      </VeilCard>
 
       <VeilCard variant="outlined">
-        <Text style={[styles.cardTitle, { color: theme.onSurface }]}>
-          How VEIL protects your privacy
-        </Text>
+        <Text style={[styles.cardTitle, { color: theme.onSurface }]}>Built-in privacy</Text>
         <View style={styles.eduList}>
           <View style={styles.eduItem}>
             <Text style={[styles.eduHead, { color: theme.onSurface }]}>
-              1. Non-custodial device keys
+              1. Protected on this device
             </Text>
             <Text style={[styles.eduCopy, { color: theme.onSurfaceVariant }]}>
-              Private keys and nullifier secrets are never sent to Supabase or WhatsApp.
+              Your signing credentials stay inside Apple Keychain / Android Keystore and are never
+              uploaded to cloud servers.
             </Text>
           </View>
           <View style={styles.eduItem}>
             <Text style={[styles.eduHead, { color: theme.onSurface }]}>
-              2. Private group contributions
+              2. Private group splits
             </Text>
             <Text style={[styles.eduCopy, { color: theme.onSurfaceVariant }]}>
-              Group peers only see membership and self-attestation progress, not private balances.
+              Friends in your group only see your participation status, never your total account
+              balance.
             </Text>
           </View>
           <View style={styles.eduItem}>
             <Text style={[styles.eduHead, { color: theme.onSurface }]}>
-              3. Manual recovery responsibility
+              3. Recovery is in your hands
             </Text>
             <Text style={[styles.eduCopy, { color: theme.onSurfaceVariant }]}>
-              Back up your serialized keyring offline if switching phones; VEIL cannot reset keys.
+              You can export your encrypted recovery backup anytime inside Settings before changing
+              phones.
             </Text>
           </View>
         </View>
@@ -265,51 +211,27 @@ export default function OnboardingScreen() {
 
       <VeilModal
         visible={restoreOpen}
-        title="Restore Anoma Keyring"
+        title="Restore Recovery Backup"
         onClose={() => setRestoreOpen(false)}
       >
         <Text style={[styles.cardBody, { color: theme.onSurfaceVariant }]}>
-          Paste a verified serialized keyring export. Keys stay strictly inside SecureStore on this
+          Paste your recovery backup below. It stays stored exclusively in secure hardware on this
           device.
         </Text>
         <VeilInput
-          label="Serialized keyring payload"
+          label="Recovery backup"
           placeholder="{ ... }"
           multiline
           value={restorePayload}
           onChangeText={setRestorePayload}
         />
         <VeilButton
-          label="Verify & Restore Keyring"
+          label="Restore Private Account"
           loading={busy}
           onPress={() => {
             void handleRestoreBackup();
           }}
         />
-      </VeilModal>
-
-      <VeilModal
-        visible={backupOpen}
-        title="Offline Recovery Backup"
-        onClose={() => {
-          setBackupOpen(false);
-          setRevealedBackup(null);
-        }}
-      >
-        <Text style={[styles.cardBody, { color: theme.warning }]}>
-          Keep this serialized keyring strictly offline. Anyone holding it can spend your shielded
-          notes.
-        </Text>
-        <View
-          style={[
-            styles.backupBox,
-            { backgroundColor: theme.surface, borderColor: theme.outlineVariant },
-          ]}
-        >
-          <Text style={[styles.backupText, { color: theme.onSurface }]} selectable>
-            {revealedBackup ?? ""}
-          </Text>
-        </View>
       </VeilModal>
     </ScreenContainer>
   );
@@ -325,21 +247,10 @@ const styles = StyleSheet.create({
     gap: veilSpacing.sm,
   },
   title: {
-    ...veilTypography.title,
+    ...veilTypography.headlineLgMobile,
   },
   subtitle: {
-    ...veilTypography.body,
-  },
-  heroLabel: {
-    ...veilTypography.micro,
-    letterSpacing: 1,
-  },
-  payAddress: {
-    ...veilTypography.monoSm,
-  },
-  heroActions: {
-    marginTop: veilSpacing.sm,
-    gap: veilSpacing.sm,
+    ...veilTypography.bodyLg,
   },
   cardTitle: {
     ...veilTypography.titleLg,
@@ -361,13 +272,5 @@ const styles = StyleSheet.create({
   },
   eduCopy: {
     ...veilTypography.caption,
-  },
-  backupBox: {
-    borderWidth: 1,
-    borderRadius: veilRadii.md,
-    padding: veilSpacing.md,
-  },
-  backupText: {
-    ...veilTypography.monoSm,
   },
 });

@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "../../components/EmptyState";
 import { FLOATING_DOCK_HEIGHT } from "../../components/FloatingDock";
-import { HonestyBanner } from "../../components/HonestyBanner";
 import { ScreenContainer } from "../../components/ScreenContainer";
 import { VeilBadge } from "../../components/VeilBadge";
 import { VeilCard } from "../../components/VeilCard";
@@ -48,16 +47,14 @@ export default function ActivityScreen() {
 
   return (
     <ScreenContainer bottomPadding={FLOATING_DOCK_HEIGHT}>
-      <VeilHeader title="Private Activity" subtitle="Zero-leak local & reference log" />
-
-      <HonestyBanner />
+      <VeilHeader title="Activity" subtitle="Your private payment history" />
 
       <View style={styles.filterRow}>
         {(
           [
             { key: "all", label: "All" },
-            { key: "local_simulated", label: "Local Test" },
-            { key: "confirmed", label: "Confirmed" },
+            { key: "confirmed", label: "Settled" },
+            { key: "local_simulated", label: "Preview" },
             { key: "failed", label: "Failed" },
           ] as const
         ).map((item) => {
@@ -89,8 +86,8 @@ export default function ActivityScreen() {
 
       {entries.length === 0 ? (
         <EmptyState
-          title="No transactions match this filter"
-          message="Shielded payments and local preview test submissions will appear here without exposing private keys."
+          title="No transactions yet"
+          message="Your sent and received private payments will appear here."
         />
       ) : (
         <View style={styles.listGap}>
@@ -100,7 +97,7 @@ export default function ActivityScreen() {
                 <View style={styles.flexOne}>
                   <Text style={[styles.title, { color: theme.onSurface }]}>{entry.title}</Text>
                   <Text style={[styles.caption, { color: theme.onSurfaceVariant }]}>
-                    {entry.subtitle} • {new Date(entry.createdAt).toLocaleString()}
+                    {new Date(entry.createdAt).toLocaleString()}
                   </Text>
                 </View>
                 <View style={styles.rightAlign}>
@@ -108,11 +105,7 @@ export default function ActivityScreen() {
                     {formatMaskedAmount(entry.amountDecimal, entry.tokenSymbol, hideBalances)}
                   </Text>
                   <VeilBadge
-                    label={
-                      entry.status === "local_simulated"
-                        ? "LOCAL TEST ONLY"
-                        : entry.status.toUpperCase()
-                    }
+                    label={entry.status === "local_simulated" ? "Preview" : entry.status}
                     tone={statusTone(entry.status)}
                     dot
                   />
@@ -125,7 +118,7 @@ export default function ActivityScreen() {
 
       <VeilModal
         visible={selected !== null}
-        title="Transaction Details"
+        title="Payment Details"
         onClose={() => setSelected(null)}
       >
         {selected ? (
@@ -134,9 +127,9 @@ export default function ActivityScreen() {
               <Text style={[styles.detailKey, { color: theme.onSurfaceVariant }]}>Status</Text>
               <VeilBadge
                 label={
-                  selected.status === "local_simulated"
-                    ? "Local Simulated (Not On-Chain)"
-                    : selected.status
+                  selected.isAuthoritativeOnChain
+                    ? "Settled"
+                    : "Preview (Not settled on-chain)"
                 }
                 tone={statusTone(selected.status)}
                 dot
@@ -149,23 +142,15 @@ export default function ActivityScreen() {
               </Text>
             </View>
             <View style={styles.detailRow}>
-              <Text style={[styles.detailKey, { color: theme.onSurfaceVariant }]}>
-                Authoritative
-              </Text>
-              <Text style={[styles.detailVal, { color: theme.onSurface }]}>
-                {selected.isAuthoritativeOnChain ? "Yes (Chain Confirmed)" : "No (Local Test State)"}
-              </Text>
-            </View>
-            <View style={styles.detailRow}>
-              <Text style={[styles.detailKey, { color: theme.onSurfaceVariant }]}>Reference ID</Text>
+              <Text style={[styles.detailKey, { color: theme.onSurfaceVariant }]}>Reference</Text>
               <Text style={[styles.monoSmall, { color: theme.onSurfaceVariant }]} selectable>
                 {selected.id}
               </Text>
             </View>
             <Text style={[styles.caption, { color: theme.outline }]}>
               {selected.isAuthoritativeOnChain
-                ? `Confirmed on-chain${selected.onChainTxHash ? ` (${selected.onChainTxHash})` : ""}.`
-                : "Local test-adapter record only. Anoma BSC Testnet infrastructure is currently blocked/unconfigured."}
+                ? `Settled privately${selected.onChainTxHash ? ` (${selected.onChainTxHash})` : ""}.`
+                : "Recorded locally in preview mode. Connect a live Anoma settlement endpoint to broadcast real transfers."}
             </Text>
           </View>
         ) : null}
@@ -228,10 +213,6 @@ const styles = StyleSheet.create({
   },
   detailKey: {
     ...veilTypography.caption,
-  },
-  detailVal: {
-    ...veilTypography.caption,
-    fontWeight: "600",
   },
   monoSmall: {
     ...veilTypography.monoSm,

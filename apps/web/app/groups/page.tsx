@@ -20,7 +20,7 @@ export default function WebGroupsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [target, setTarget] = useState("150");
+  const [target, setTarget] = useState("");
   const [token, setToken] = useState("USDT");
   const [error, setError] = useState<string | null>(null);
   const [invitePreview, setInvitePreview] = useState<string | null>(null);
@@ -29,15 +29,17 @@ export default function WebGroupsPage() {
     queryKey: ["web-session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const groupsQuery = useQuery({
     queryKey: ["web-groups", userId],
-    queryFn: () => dataStore.groups.listGroups(userId),
+    enabled: Boolean(userId),
+    queryFn: () => (userId ? dataStore.groups.listGroups(userId) : Promise.resolve([])),
   });
 
   const createMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in via Settings to create a group.");
       if (!name.trim()) throw new Error("Group name is required.");
       if (!Number(target) || Number(target) <= 0) {
         throw new Error("Target must be positive.");
@@ -71,6 +73,7 @@ export default function WebGroupsPage() {
   });
 
   const handleGenerateWhatsAppInvite = async (groupId: string, groupName: string) => {
+    if (!userId) return;
     const rawToken = generateInviteToken("veil_grp");
     const tokenHash = hashInvitationToken(rawToken);
     await dataStore.invitations.createInvitation({

@@ -18,24 +18,24 @@ export default function WebDashboardPage() {
   const { dataStore, paymentGateway, hideBalances, toggleHideBalances } = useWebApp();
 
   const [payOpen, setPayOpen] = useState(false);
-  const [recipient, setRecipient] = useState("anoma_pay_test_recipient_pool_9x7k");
-  const [amount, setAmount] = useState("25.00");
-  const [memo, setMemo] = useState("Web preview split contribution");
+  const [recipient, setRecipient] = useState("");
+  const [amount, setAmount] = useState("");
+  const [memo, setMemo] = useState("");
   const [payFeedback, setPayFeedback] = useState<string | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: ["web-session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const dashboardQuery = useQuery({
     queryKey: ["web-dashboard", userId],
     queryFn: async () => {
       const [balance, groups, requests, history, networkStatus] = await Promise.all([
         paymentGateway.getShieldedBalance("bsc-testnet", "USDT"),
-        dataStore.groups.listGroups(userId),
-        dataStore.requests.listPendingForUser(userId),
+        userId ? dataStore.groups.listGroups(userId) : Promise.resolve([]),
+        userId ? dataStore.requests.listPendingForUser(userId) : Promise.resolve([]),
         paymentGateway.getPaymentHistory(),
         paymentGateway.getNetworkStatus("bsc-testnet"),
       ]);
@@ -45,6 +45,9 @@ export default function WebDashboardPage() {
 
   const testPayMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in via Settings first.");
+      if (!recipient.trim()) throw new Error("Enter a recipient VEIL ID.");
+      if (!Number(amount) || Number(amount) <= 0) throw new Error("Enter a positive amount.");
       const summary = await preparePaymentWithFee(paymentGateway, {
         network: "bsc-testnet",
         tokenSymbol: "USDT",
@@ -60,7 +63,7 @@ export default function WebDashboardPage() {
         network: "bsc-testnet",
         tokenSymbol: "USDT",
         direction: "sent",
-        title: memo.trim() || "Local Web Preview Transfer",
+        title: memo.trim() || "Private Payment",
         status: result.status,
         isAuthoritative: result.isAuthoritativeOnChain,
         onChainTxHash: null,
@@ -272,17 +275,19 @@ export default function WebDashboardPage() {
 
       <VeilDialog
         open={payOpen}
-        title="Local Preview Payment"
+        title="Send Payment"
         onClose={() => setPayOpen(false)}
       >
         <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-          Exercises the `@veil/payments` pipeline using `LocalDevPaymentGateway`. Real shielded
-          signing requires Anoma ARM bindings on mobile.
+          {paymentGateway.mode === "local_dev_simulation"
+            ? "Workspace is in preview mode; transfers saved here are not settled on-chain."
+            : "Private peer-to-peer transfer powered by Anoma."}
         </p>
         <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
-          Recipient Pay Address
+          Recipient VEIL ID
           <input
             className="veil-input veil-mono"
+            placeholder="Paste recipient VEIL ID"
             value={recipient}
             onChange={(e) => setRecipient(e.target.value)}
           />
@@ -291,6 +296,7 @@ export default function WebDashboardPage() {
           Amount (USDT)
           <input
             className="veil-input veil-mono"
+            placeholder="0.00"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />

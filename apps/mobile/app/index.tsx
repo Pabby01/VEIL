@@ -14,7 +14,7 @@ export default function RootIndex() {
   });
 
   if (sessionQuery.isLoading) {
-    return <LoadingState message="Restoring VEIL session..." />;
+    return <LoadingState message="Loading VEIL..." />;
   }
 
   if (!sessionQuery.data) {

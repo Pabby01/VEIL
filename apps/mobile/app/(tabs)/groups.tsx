@@ -28,7 +28,7 @@ export default function GroupsScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [target, setTarget] = useState("100");
+  const [target, setTarget] = useState("");
   const [token, setToken] = useState("USDT");
   const [formError, setFormError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -37,15 +37,17 @@ export default function GroupsScreen() {
     queryKey: ["session"],
     queryFn: () => dataStore.auth.getSession(),
   });
-  const userId = sessionQuery.data?.userId ?? "local-user-1";
+  const userId = sessionQuery.data?.userId;
 
   const groupsQuery = useQuery({
     queryKey: ["groups", userId],
-    queryFn: () => dataStore.groups.listGroups(userId),
+    enabled: Boolean(userId),
+    queryFn: () => (userId ? dataStore.groups.listGroups(userId) : Promise.resolve([])),
   });
 
   const createGroupMutation = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in to create a group.");
       const created = await dataStore.groups.createGroup({
         creatorId: userId,
         name: name.trim(),
@@ -67,6 +69,7 @@ export default function GroupsScreen() {
       setModalOpen(false);
       setName("");
       setDescription("");
+      setTarget("");
       setFormError(null);
       router.push(`/group/${encodeURIComponent(created.id)}`);
     },
@@ -76,6 +79,7 @@ export default function GroupsScreen() {
   });
 
   const handleQuickInvite = async (groupId: string, groupName: string) => {
+    if (!userId) return;
     setShareNote(null);
     const rawToken = generateInviteToken("veil_grp");
     const tokenHash = hashInvitationToken(rawToken);
@@ -92,7 +96,7 @@ export default function GroupsScreen() {
       inviterDisplayName: sessionQuery.data?.email ?? undefined,
     });
     if (!opened) {
-      setShareNote(`WhatsApp is unavailable on this simulator. Invite token ready: ${rawToken}`);
+      setShareNote(`WhatsApp is not installed here. Invite link token: ${rawToken}`);
     }
   };
 
@@ -103,8 +107,8 @@ export default function GroupsScreen() {
   return (
     <ScreenContainer bottomPadding={FLOATING_DOCK_HEIGHT}>
       <VeilHeader
-        title="Private Groups"
-        subtitle="Shielded pools & WhatsApp splits"
+        title="Groups"
+        subtitle="Shared expenses & WhatsApp invites"
         rightActionLabel="+ New Group"
         onRightAction={() => setModalOpen(true)}
       />
@@ -138,7 +142,7 @@ export default function GroupsScreen() {
                   { color: active ? theme.onPrimary : theme.onSurfaceVariant },
                 ]}
               >
-                {item === "all" ? "All Groups" : item === "active" ? "Active" : "Settled"}
+                {item === "all" ? "All" : item === "active" ? "Active" : "Settled"}
               </Text>
             </Pressable>
           );
@@ -147,16 +151,16 @@ export default function GroupsScreen() {
 
       {groupsQuery.isError ? (
         <ErrorState
-          message="Could not load groups."
+          message="Could not load your groups."
           onRetry={() => {
             void groupsQuery.refetch();
           }}
         />
       ) : groups.length === 0 ? (
         <EmptyState
-          title="No matching groups"
-          message="Start a private shared pool and invite your friends directly via WhatsApp."
-          actionLabel="Create Private Group"
+          title="No groups yet"
+          message="Create a shared group and invite friends over WhatsApp in one tap."
+          actionLabel="Create Group"
           onAction={() => setModalOpen(true)}
         />
       ) : (
@@ -173,7 +177,7 @@ export default function GroupsScreen() {
                     style={[styles.caption, { color: theme.onSurfaceVariant }]}
                     numberOfLines={2}
                   >
-                    {group.description ?? "Private Anoma group contribution pool"}
+                    {group.description ?? "Private shared pool"}
                   </Text>
                 </View>
                 <VeilBadge
@@ -184,22 +188,19 @@ export default function GroupsScreen() {
 
               <View style={styles.metaRow}>
                 <Text style={[styles.targetText, { color: theme.onSurface }]}>
-                  Target: {group.contributionTarget} {group.token}
-                </Text>
-                <Text style={[styles.caption, { color: theme.outline }]}>
-                  {group.network === "bsc-testnet" ? "BSC Testnet" : "BSC Mainnet"}
+                  Goal: {group.contributionTarget} {group.token}
                 </Text>
               </View>
 
               <View style={styles.cardActions}>
                 <VeilButton
-                  label="Open Pool"
+                  label="Open Group"
                   size="sm"
                   onPress={() => router.push(`/group/${encodeURIComponent(group.id)}`)}
                   style={styles.flexOne}
                 />
                 <VeilButton
-                  label="WhatsApp Invite"
+                  label="Invite on WhatsApp"
                   variant="secondary"
                   size="sm"
                   onPress={() => {
@@ -213,21 +214,17 @@ export default function GroupsScreen() {
         </View>
       )}
 
-      <VeilModal
-        visible={modalOpen}
-        title="Create Private Group"
-        onClose={() => setModalOpen(false)}
-      >
+      <VeilModal visible={modalOpen} title="Create Group" onClose={() => setModalOpen(false)}>
         {formError ? <ErrorState message={formError} /> : null}
         <VeilInput
           label="Group name"
-          placeholder="e.g. Lisbon Hackathon Villa"
+          placeholder="e.g. Summer Trip"
           value={name}
           onChangeText={setName}
         />
         <VeilInput
-          label="Purpose (optional)"
-          placeholder="Dinner splits and shared travel"
+          label="Description (optional)"
+          placeholder="Hotel, dinners, shared rides"
           value={description}
           onChangeText={setDescription}
         />
@@ -235,6 +232,7 @@ export default function GroupsScreen() {
           <View style={styles.flexOne}>
             <VeilInput
               label="Target amount"
+              placeholder="0.00"
               keyboardType="decimal-pad"
               value={target}
               onChangeText={setTarget}
@@ -242,7 +240,7 @@ export default function GroupsScreen() {
           </View>
           <View style={styles.flexOne}>
             <VeilInput
-              label="Token"
+              label="Currency"
               autoCapitalize="characters"
               value={token}
               onChangeText={setToken}
@@ -254,11 +252,11 @@ export default function GroupsScreen() {
           loading={createGroupMutation.isPending}
           onPress={() => {
             if (!name.trim()) {
-              setFormError("Group name is required.");
+              setFormError("Please enter a group name.");
               return;
             }
             if (!Number(target) || Number(target) <= 0) {
-              setFormError("Enter a valid positive contribution target.");
+              setFormError("Enter a positive target amount.");
               return;
             }
             createGroupMutation.mutate();
