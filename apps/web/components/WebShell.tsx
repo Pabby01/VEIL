@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useWebApp } from "./WebAppProvider";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview" },
+  { href: "/app", label: "Overview" },
   { href: "/groups", label: "Groups" },
   { href: "/requests", label: "Requests" },
   { href: "/activity", label: "Activity" },
@@ -29,7 +29,7 @@ export function WebShell({
   const { dataStore, paymentGateway, themeMode, toggleTheme } = useWebApp();
 
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <div className="veil-shell">

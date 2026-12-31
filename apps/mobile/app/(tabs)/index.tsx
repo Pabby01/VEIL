@@ -60,9 +60,15 @@ export default function HomeDashboardScreen() {
   const history = dashboardQuery.data?.history ?? [];
   const networkStatus = dashboardQuery.data?.networkStatus;
 
-  const formattedBalance = balance
-    ? formatMaskedAmount(balance.amountDecimal, balance.tokenSymbol, hideBalances)
-    : formatMaskedAmount("0.00", "USDT", hideBalances);
+  const formattedBalance = (() => {
+    if (hideBalances) return "••••••";
+    const num = Number(balance?.amountDecimal ?? "0");
+    if (!Number.isFinite(num)) return balance?.amountDecimal ?? "0.00";
+    return num.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    });
+  })();
 
   return (
     <ScreenContainer bottomPadding={FLOATING_DOCK_HEIGHT}>

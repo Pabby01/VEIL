@@ -132,7 +132,7 @@ export default function InviteLandingPage() {
                 {joining ? "Redeeming..." : "Accept & View Group on Web"}
               </button>
               <Link
-                href="/"
+                href="/app"
                 style={{
                   textAlign: "center",
                   fontSize: 13,
@@ -140,7 +140,17 @@ export default function InviteLandingPage() {
                   marginTop: 6,
                 }}
               >
-                Go to VEIL Overview
+                Open VEIL Web App
+              </Link>
+              <Link
+                href="/"
+                style={{
+                  textAlign: "center",
+                  fontSize: 12,
+                  color: "var(--text-muted)",
+                }}
+              >
+                Learn more about VEIL
               </Link>
             </div>
           </>
