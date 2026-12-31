@@ -1,11 +1,18 @@
-import { veilColors, veilSpacing, veilTypography } from "@veil/ui";
+import { veilSpacing, veilTypography } from "@veil/ui";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useVeilTheme } from "../providers/themeStore";
 
-export function LoadingState({ message = "Initializing shielded environment..." }: { message?: string }) {
+export function LoadingState({
+  message = "Initializing shielded environment...",
+}: {
+  message?: string;
+}) {
+  const theme = useVeilTheme();
+
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={veilColors.accent} />
-      <Text style={styles.text}>{message}</Text>
+    <View style={[styles.container, { backgroundColor: theme.surface }]}>
+      <ActivityIndicator size="large" color={theme.primary} />
+      <Text style={[styles.text, { color: theme.onSurfaceVariant }]}>{message}</Text>
     </View>
   );
 }
@@ -13,7 +20,6 @@ export function LoadingState({ message = "Initializing shielded environment..." 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: veilColors.background,
     alignItems: "center",
     justifyContent: "center",
     gap: veilSpacing.md,
@@ -21,7 +27,6 @@ const styles = StyleSheet.create({
   },
   text: {
     ...veilTypography.body,
-    color: veilColors.textSecondary,
     textAlign: "center",
   },
 });

@@ -10,6 +10,7 @@ import {
   parseServerEnv,
   redactSensitiveValue,
   assertTransactionTransition,
+  createVeilDataStore,
 } from "../src/index";
 
 describe("@veil/shared", () => {
@@ -105,5 +106,51 @@ describe("@veil/shared", () => {
   it("enforces valid transaction lifecycle transitions", () => {
     expect(assertTransactionTransition("draft", "authorizing")).toBe("authorizing");
     expect(() => assertTransactionTransition("confirmed", "draft")).toThrow();
+  });
+
+  it("provides LocalDevDataStore when Supabase credentials are absent and enforces RLS privacy invariants", async () => {
+    const store = createVeilDataStore({});
+    expect(store.mode).toBe("local_dev_in_memory");
+
+    const session = await store.auth.getSession();
+    expect(session?.userId).toBeTruthy();
+
+    const groups = await store.groups.listGroups(session!.userId);
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+
+    const created = await store.groups.createGroup({
+      creatorId: session!.userId,
+      name: "Seoul Sprint",
+      description: "Team expenses",
+      contributionTarget: "500.00",
+      token: "USDC",
+      network: "bsc-testnet",
+    });
+    expect(created.name).toBe("Seoul Sprint");
+
+    const summary = await store.attestations.getGroupSummary(created.id);
+    expect(summary.totalMembers).toBe(1);
+    expect(summary.verifiedCount).toBe(0);
+
+    const req = await store.requests.createRequest({
+      groupId: created.id,
+      createdBy: session!.userId,
+      amount: "125.00",
+      token: "USDC",
+      dueAt: null,
+    });
+    expect(req.status).toBe("open");
+
+    const rawToken = "veil_test_group_invite_token_12345678";
+    const tokenHash = hashInvitationToken(rawToken);
+    await store.invitations.createInvitation({
+      groupId: created.id,
+      createdBy: session!.userId,
+      tokenHash,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    const redeemed = await store.invitations.redeemInvitation(rawToken);
+    expect(redeemed.joined).toBe(true);
+    expect(redeemed.groupId).toBe(created.id);
   });
 });

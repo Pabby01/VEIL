@@ -1,105 +1,84 @@
 import "../polyfills";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { verifyArmBindingsHealth } from "@veil/anoma";
-import { createLogger } from "@veil/shared";
-import { veilColors } from "@veil/ui";
 import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ErrorState } from "../components/ErrorState";
-import { LoadingState } from "../components/LoadingState";
-import { useWalletStore } from "../providers/walletStore";
+import { useThemePreferencesStore, useVeilTheme } from "../providers/themeStore";
+import { VeilServicesProvider } from "../providers/veilServices";
 import { validateIncomingVeilUrl } from "../services/whatsappService";
 
-const logger = createLogger("mobile:root");
-
-export default function RootLayout() {
+function DeepLinkBridge() {
   const router = useRouter();
-  const [queryClient] = useState(() => new QueryClient());
-  const { sdkReady, setSdkReady } = useWalletStore();
-  const [initError, setInitError] = useState<string | null>(null);
+  const url = Linking.useURL();
 
-  const bootstrap = async () => {
-    setInitError(null);
+  useEffect(() => {
+    if (!url) return;
     try {
-      const health = await verifyArmBindingsHealth();
-      if (!health.bindingsReady) {
-        throw new Error("ARM native bindings health check returned false");
+      const action = validateIncomingVeilUrl(url);
+      if (action.type === "invite") {
+        router.replace(`/auth?inviteToken=${encodeURIComponent(action.token)}`);
+      } else if (action.type === "contribute") {
+        router.replace(
+          `/pay?groupId=${encodeURIComponent(action.groupId)}${
+            action.requestId ? `&requestId=${encodeURIComponent(action.requestId)}` : ""
+          }`,
+        );
+      } else if (action.type === "group") {
+        router.replace(`/group/${encodeURIComponent(action.groupId)}`);
       }
-      logger.info("Anoma ARM runtime initialized", {
-        bindingsReady: health.bindingsReady,
-        sampleRandomByteLength: health.sampleRandomByteLength,
-      });
-      setSdkReady(true);
-    } catch (error) {
-      logger.error("Failed to initialize Anoma bindings", { error });
-      setInitError(error instanceof Error ? error.message : "Failed to initialize Anoma SDK");
+    } catch {
+      // Ignore unrelated Expo dev URLs that do not match VEIL deep link rules
     }
-  };
+  }, [router, url]);
 
-  useEffect(() => {
-    void bootstrap();
-  }, []);
+  return null;
+}
 
-  useEffect(() => {
-    const handleDeepLink = (url: string | null) => {
-      if (!url) return;
-      try {
-        const action = validateIncomingVeilUrl(url);
-        if (action.type === "invite") {
-          router.push({ pathname: "/auth", params: { inviteToken: action.token } });
-        }
-      } catch (error) {
-        logger.warn("Rejected invalid incoming deep link", { error });
-      }
-    };
-
-    void Linking.getInitialURL().then(handleDeepLink);
-    const subscription = Linking.addEventListener("url", (event) => handleDeepLink(event.url));
-    return () => subscription.remove();
-  }, [router]);
-
-  if (initError) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="light" />
-        <ErrorState
-          title="Shielded Engine Unavailable"
-          message={initError}
-          onRetry={() => void bootstrap()}
-        />
-      </SafeAreaProvider>
-    );
-  }
-
-  if (!sdkReady) {
-    return (
-      <SafeAreaProvider>
-        <StatusBar style="light" />
-        <LoadingState message="Loading Anoma shielded cryptographic runtime..." />
-      </SafeAreaProvider>
-    );
-  }
+function RootNavigator() {
+  const theme = useVeilTheme();
+  const mode = useThemePreferencesStore((s) => s.themeMode);
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: veilColors.background },
-            headerTintColor: veilColors.textPrimary,
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: veilColors.background },
-          }}
-        >
-          <Stack.Screen name="index" options={{ title: "VEIL" }} />
-          <Stack.Screen name="auth" options={{ title: "Sign In" }} />
-          <Stack.Screen name="onboarding" options={{ title: "Shielded Wallet" }} />
-        </Stack>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <DeepLinkBridge />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.surface },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="auth" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="group/[id]" />
+        <Stack.Screen name="pay" />
+        <Stack.Screen name="settings" />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: 1,
+            staleTime: 10_000,
+          },
+        },
+      }),
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <VeilServicesProvider>
+        <RootNavigator />
+      </VeilServicesProvider>
+    </QueryClientProvider>
   );
 }

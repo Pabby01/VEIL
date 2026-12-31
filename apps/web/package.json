@@ -13,6 +13,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.76.1",
     "@veil/anoma": "workspace:*",
+    "@veil/payments": "workspace:*",
     "@veil/shared": "workspace:*",
     "@veil/ui": "workspace:*",
     "next": "^15.3.2",

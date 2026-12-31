@@ -1,41 +1,320 @@
-import { veilBrand, veilColors, veilRadii, veilSpacing } from "@veil/ui";
+"use client";
 
-export default function HomePage() {
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  executePreparedPayment,
+  formatPaymentError,
+  preparePaymentWithFee,
+} from "@veil/payments";
+import { formatMaskedAmount } from "@veil/shared";
+import Link from "next/link";
+import { useState } from "react";
+import { VeilDialog } from "../components/VeilDialog";
+import { useWebApp } from "../components/WebAppProvider";
+import { WebShell } from "../components/WebShell";
+
+export default function WebDashboardPage() {
+  const queryClient = useQueryClient();
+  const { dataStore, paymentGateway, hideBalances, toggleHideBalances } = useWebApp();
+
+  const [payOpen, setPayOpen] = useState(false);
+  const [recipient, setRecipient] = useState("anoma_pay_test_recipient_pool_9x7k");
+  const [amount, setAmount] = useState("25.00");
+  const [memo, setMemo] = useState("Web preview split contribution");
+  const [payFeedback, setPayFeedback] = useState<string | null>(null);
+
+  const sessionQuery = useQuery({
+    queryKey: ["web-session"],
+    queryFn: () => dataStore.auth.getSession(),
+  });
+  const userId = sessionQuery.data?.userId ?? "local-user-1";
+
+  const dashboardQuery = useQuery({
+    queryKey: ["web-dashboard", userId],
+    queryFn: async () => {
+      const [balance, groups, requests, history, networkStatus] = await Promise.all([
+        paymentGateway.getShieldedBalance("bsc-testnet", "USDT"),
+        dataStore.groups.listGroups(userId),
+        dataStore.requests.listPendingForUser(userId),
+        paymentGateway.getPaymentHistory(),
+        paymentGateway.getNetworkStatus("bsc-testnet"),
+      ]);
+      return { balance, groups, requests, history, networkStatus };
+    },
+  });
+
+  const testPayMutation = useMutation({
+    mutationFn: async () => {
+      const summary = await preparePaymentWithFee(paymentGateway, {
+        network: "bsc-testnet",
+        tokenSymbol: "USDT",
+        recipients: [{ payAddress: recipient.trim(), amountDecimal: amount.trim() }],
+        note: memo.trim() || undefined,
+        idempotencyKey: `veil-web-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      });
+      const result = await executePreparedPayment(paymentGateway, summary.preparation);
+      await dataStore.transactions.recordReference({
+        userId,
+        groupId: null,
+        requestId: result.requestId,
+        network: "bsc-testnet",
+        tokenSymbol: "USDT",
+        direction: "sent",
+        title: memo.trim() || "Local Web Preview Transfer",
+        status: result.status,
+        isAuthoritative: result.isAuthoritativeOnChain,
+        onChainTxHash: null,
+      });
+      return result;
+    },
+    onSuccess: async (res) => {
+      setPayFeedback(
+        `Recorded ${res.status} (${res.requestId}). Is authoritative on-chain: ${res.isAuthoritativeOnChain ? "Yes" : "No (Local Test Only)"}.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["web-dashboard"] });
+      await queryClient.invalidateQueries({ queryKey: ["web-activity"] });
+    },
+    onError: (err) => {
+      setPayFeedback(formatPaymentError(err).message);
+    },
+  });
+
+  const balance = dashboardQuery.data?.balance;
+  const groups = dashboardQuery.data?.groups ?? [];
+  const requests = dashboardQuery.data?.requests ?? [];
+  const history = dashboardQuery.data?.history ?? [];
+
   return (
-    <main
-      style={{
-        maxWidth: 680,
-        margin: "0 auto",
-        padding: `${veilSpacing.xxxl}px ${veilSpacing.lg}px`,
-      }}
+    <WebShell
+      title="Overview"
+      subtitle="Privacy-first social payments on BNB Smart Chain via Anoma"
+      action={
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href="/groups" className="veil-btn veil-btn-secondary">
+            Manage Groups
+          </Link>
+          <button
+            type="button"
+            className="veil-btn veil-btn-primary"
+            onClick={() => {
+              setPayFeedback(null);
+              setPayOpen(true);
+            }}
+          >
+            Preview Shielded Send
+          </button>
+        </div>
+      }
     >
-      <div
-        style={{
-          backgroundColor: veilColors.surface,
-          border: `1px solid ${veilColors.border}`,
-          borderRadius: veilRadii.xl,
-          padding: veilSpacing.xxl,
-        }}
-      >
-        <p
+      <section className="veil-card-hero" aria-label="Shielded balance summary">
+        <div
           style={{
-            margin: 0,
-            fontSize: 12,
-            fontWeight: 600,
-            letterSpacing: "0.12em",
-            color: veilColors.accent,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
           }}
         >
-          {veilBrand.name} · ANOMAPAY
-        </p>
-        <h1 style={{ margin: "12px 0 8px", fontSize: 32, lineHeight: 1.2 }}>
-          {veilBrand.tagline}
-        </h1>
-        <p style={{ margin: 0, color: veilColors.textSecondary, lineHeight: 1.6 }}>
-          VEIL enables private group contributions, bill splitting, and shielded multi-recipient
-          settlements on BNB Smart Chain—shared effortlessly via WhatsApp.
-        </p>
+          <span className="veil-badge veil-badge-shielded">
+            {dashboardQuery.data?.networkStatus.operational
+              ? "Anoma Live Network"
+              : "Local Test Adapter"}
+          </span>
+          <button
+            type="button"
+            onClick={toggleHideBalances}
+            className="veil-btn"
+            style={{
+              minHeight: 34,
+              padding: "0 14px",
+              background: "var(--hero-pill)",
+              color: "var(--hero-fg)",
+              fontSize: 12,
+            }}
+          >
+            {hideBalances ? "Reveal Balance" : "Mask Balance"}
+          </button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              color: "var(--hero-muted)",
+            }}
+          >
+            SHIELDED BALANCE
+          </span>
+          <div className="veil-display veil-num" style={{ fontSize: 40, fontWeight: 700 }}>
+            {balance
+              ? formatMaskedAmount(balance.amountDecimal, balance.tokenSymbol, hideBalances)
+              : formatMaskedAmount("0.00", "USDT", hideBalances)}
+          </div>
+          <p style={{ fontSize: 13, color: "var(--hero-muted)" }}>
+            Mobile device SecureStore holds your Anoma spending keys; Web tracks shared pools and
+            test previews safely.
+          </p>
+        </div>
+      </section>
+
+      <div className="veil-grid-3">
+        <div className="veil-card">
+          <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Active Groups</p>
+          <p className="veil-display veil-num" style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
+            {groups.length}
+          </p>
+        </div>
+        <div className="veil-card">
+          <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Pending Split Requests</p>
+          <p className="veil-display veil-num" style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
+            {requests.length}
+          </p>
+        </div>
+        <div className="veil-card">
+          <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>Recorded Entries</p>
+          <p className="veil-display veil-num" style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>
+            {history.length}
+          </p>
+        </div>
       </div>
-    </main>
+
+      <div className="veil-grid-2">
+        <section className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700 }}>Private Groups</h2>
+            <Link href="/groups" style={{ fontSize: 13, color: "var(--brand-crimson)", fontWeight: 600 }}>
+              View all
+            </Link>
+          </div>
+          {groups.length === 0 ? (
+            <p style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              No groups created yet. Launch one to share WhatsApp invites.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {groups.slice(0, 4).map((group) => (
+                <Link
+                  key={group.id}
+                  href={`/groups/${encodeURIComponent(group.id)}`}
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border-subtle)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{group.name}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                      {group.network.toUpperCase()} • Target {group.contributionTarget} {group.token}
+                    </div>
+                  </div>
+                  <span className="veil-badge veil-badge-neutral">{group.status}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700 }}>Recent Activity</h2>
+            <Link href="/activity" style={{ fontSize: 13, color: "var(--brand-crimson)", fontWeight: 600 }}>
+              Full log
+            </Link>
+          </div>
+          {history.length === 0 ? (
+            <p style={{ fontSize: 14, color: "var(--text-secondary)" }}>
+              No recent local or authoritative entries recorded.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {history.slice(0, 4).map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border-subtle)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{item.title}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                      {item.subtitle}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div className="veil-mono" style={{ fontWeight: 600 }}>
+                      {formatMaskedAmount(item.amountDecimal, item.tokenSymbol, hideBalances)}
+                    </div>
+                    <span className="veil-badge veil-badge-warning">
+                      {item.status === "local_simulated" ? "Local Test" : item.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <VeilDialog
+        open={payOpen}
+        title="Local Preview Payment"
+        onClose={() => setPayOpen(false)}
+      >
+        <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+          Exercises the `@veil/payments` pipeline using `LocalDevPaymentGateway`. Real shielded
+          signing requires Anoma ARM bindings on mobile.
+        </p>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+          Recipient Pay Address
+          <input
+            className="veil-input veil-mono"
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value)}
+          />
+        </label>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+          Amount (USDT)
+          <input
+            className="veil-input veil-mono"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </label>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
+          Memo
+          <input
+            className="veil-input"
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+          />
+        </label>
+        {payFeedback ? (
+          <p style={{ fontSize: 13, color: "var(--warning)" }}>{payFeedback}</p>
+        ) : null}
+        <button
+          type="button"
+          className="veil-btn veil-btn-primary"
+          disabled={testPayMutation.isPending}
+          onClick={() => testPayMutation.mutate()}
+        >
+          {testPayMutation.isPending ? "Simulating..." : "Run Local Test Submission"}
+        </button>
+      </VeilDialog>
+    </WebShell>
   );
 }

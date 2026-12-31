@@ -1,10 +1,12 @@
-import { veilColors, veilRadii, veilSpacing, veilTypography } from "@veil/ui";
+import { veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
+import { useVeilTheme } from "../providers/themeStore";
 
 export interface VeilButtonProps {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "heroInverse";
+  size?: "md" | "sm";
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
@@ -14,41 +16,58 @@ export function VeilButton({
   label,
   onPress,
   variant = "primary",
+  size = "md",
   loading = false,
   disabled = false,
   style,
 }: VeilButtonProps) {
+  const theme = useVeilTheme();
   const isDisabled = disabled || loading;
+
+  const backgroundColor =
+    variant === "primary"
+      ? theme.primary
+      : variant === "secondary"
+        ? theme.surfaceContainer
+        : variant === "heroInverse"
+          ? theme.heroCard
+          : "transparent";
+
+  const borderColor =
+    variant === "secondary" ? theme.outlineVariant : "transparent";
+
+  const textColor =
+    variant === "primary"
+      ? theme.onPrimary
+      : variant === "heroInverse"
+        ? theme.onHeroCard
+        : variant === "ghost"
+          ? theme.primary
+          : theme.onSurface;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant === "primary" && styles.primary,
-        variant === "secondary" && styles.secondary,
-        variant === "ghost" && styles.ghost,
+        size === "sm" ? styles.sm : styles.md,
+        {
+          backgroundColor,
+          borderColor,
+          borderWidth: variant === "secondary" ? 1 : 0,
+        },
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={variant === "primary" ? veilColors.textInverse : veilColors.accent}
-        />
+        <ActivityIndicator size="small" color={textColor} />
       ) : (
-        <Text
-          style={[
-            styles.label,
-            variant === "primary" && styles.labelPrimary,
-            variant === "secondary" && styles.labelSecondary,
-            variant === "ghost" && styles.labelGhost,
-          ]}
-        >
+        <Text style={[size === "sm" ? styles.labelSm : styles.labelMd, { color: textColor }]}>
           {label}
         </Text>
       )}
@@ -58,39 +77,29 @@ export function VeilButton({
 
 const styles = StyleSheet.create({
   base: {
-    height: 52,
-    borderRadius: veilRadii.md,
+    borderRadius: veilRadii.full,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: veilSpacing.lg,
   },
-  primary: {
-    backgroundColor: veilColors.accent,
+  md: {
+    minHeight: 50,
+    paddingHorizontal: veilSpacing.gutterXl,
   },
-  secondary: {
-    backgroundColor: veilColors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: veilColors.border,
-  },
-  ghost: {
-    backgroundColor: "transparent",
+  sm: {
+    minHeight: 38,
+    paddingHorizontal: veilSpacing.gutterLg,
   },
   pressed: {
     opacity: 0.86,
+    transform: [{ scale: 0.99 }],
   },
   disabled: {
     opacity: 0.45,
   },
-  label: {
-    ...veilTypography.headline,
+  labelMd: {
+    ...veilTypography.labelLg,
   },
-  labelPrimary: {
-    color: veilColors.textInverse,
-  },
-  labelSecondary: {
-    color: veilColors.textPrimary,
-  },
-  labelGhost: {
-    color: veilColors.accent,
+  labelSm: {
+    ...veilTypography.labelMd,
   },
 });

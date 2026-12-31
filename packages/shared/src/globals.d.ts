@@ -20,3 +20,17 @@ declare class URL {
   };
   toString(): string;
 }
+
+interface VeilRequestInit {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+interface VeilResponse {
+  ok: boolean;
+  status: number;
+  text(): Promise<string>;
+}
+
+declare function fetch(input: string, init?: VeilRequestInit): Promise<VeilResponse>;

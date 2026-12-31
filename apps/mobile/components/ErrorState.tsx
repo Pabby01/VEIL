@@ -1,5 +1,6 @@
-import { veilColors, veilRadii, veilSpacing, veilTypography } from "@veil/ui";
+import { veilRadii, veilSpacing, veilTypography } from "@veil/ui";
 import { StyleSheet, Text, View } from "react-native";
+import { useVeilTheme } from "../providers/themeStore";
 import { VeilButton } from "./VeilButton";
 
 export interface ErrorStateProps {
@@ -13,19 +14,27 @@ export function ErrorState({
   message,
   onRetry,
 }: ErrorStateProps) {
+  const theme = useVeilTheme();
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.message}>{message}</Text>
-      {onRetry ? <VeilButton label="Try again" variant="secondary" onPress={onRetry} /> : null}
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.primaryContainer,
+          borderColor: theme.error,
+        },
+      ]}
+    >
+      <Text style={[styles.title, { color: theme.onSurface }]}>{title}</Text>
+      <Text style={[styles.message, { color: theme.onSurfaceVariant }]}>{message}</Text>
+      {onRetry ? <VeilButton label="Try again" variant="secondary" size="sm" onPress={onRetry} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: veilColors.dangerMuted,
-    borderColor: veilColors.danger,
     borderWidth: 1,
     borderRadius: veilRadii.lg,
     padding: veilSpacing.lg,
@@ -33,10 +42,8 @@ const styles = StyleSheet.create({
   },
   title: {
     ...veilTypography.headline,
-    color: veilColors.textPrimary,
   },
   message: {
     ...veilTypography.body,
-    color: veilColors.textSecondary,
   },
 });

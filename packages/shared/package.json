@@ -8,6 +8,7 @@
     "./env": "./src/env/envSchema.ts",
     "./errors": "./src/errors/VeilError.ts",
     "./logger": "./src/logging/logger.ts",
+    "./repositories": "./src/repositories/index.ts",
     "./schemas": "./src/schemas/domain.ts",
     "./security": "./src/security/idempotency.ts",
     "./whatsapp": "./src/whatsapp/index.ts"
