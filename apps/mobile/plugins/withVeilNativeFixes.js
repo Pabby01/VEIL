@@ -2,6 +2,7 @@ const {
   withAppDelegate,
   withGradleProperties,
   withInfoPlist,
+  withPodfile,
   withXcodeProject,
 } = require("expo/config-plugins");
 
@@ -32,7 +33,43 @@ module.exports = function withVeilNativeFixes(config) {
       const cfg = configs[key];
       if (cfg && typeof cfg === "object" && cfg.buildSettings) {
         cfg.buildSettings['"EXCLUDED_ARCHS[sdk=iphonesimulator*]"'] = '"x86_64"';
+        if (cfg.name === "Debug") {
+          const defs = Array.isArray(cfg.buildSettings.GCC_PREPROCESSOR_DEFINITIONS)
+            ? cfg.buildSettings.GCC_PREPROCESSOR_DEFINITIONS
+            : ['"DEBUG=1"', '"$(inherited)"'];
+          if (!defs.some((d) => String(d).includes("REACT_NATIVE_PRODUCTION"))) {
+            cfg.buildSettings.GCC_PREPROCESSOR_DEFINITIONS = [
+              ...defs,
+              '"REACT_NATIVE_PRODUCTION=1"',
+            ];
+          }
+        }
       }
+    }
+    return mod;
+  });
+
+  config = withPodfile(config, (mod) => {
+    const marker = "REACT_NATIVE_PRODUCTION=1";
+    if (!mod.modResults.contents.includes(marker)) {
+      const hook = `
+    # Align source-built Fabric C++ pods (e.g. RNGestureHandler) with prebuilt React.xcframework ABI
+    if ENV['RCT_USE_PREBUILT_RNCORE'] == '1'
+      installer.pods_project.targets.each do |target|
+        target.build_configurations.each do |bc|
+          next unless bc.name == 'Debug'
+          defs = bc.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || ['$(inherited)', 'COCOAPODS=1']
+          defs = [defs] if defs.is_a?(String)
+          unless defs.any? { |d| d.include?('REACT_NATIVE_PRODUCTION') }
+            bc.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = defs + ['REACT_NATIVE_PRODUCTION=1']
+          end
+        end
+      end
+    end`;
+      mod.modResults.contents = mod.modResults.contents.replace(
+        /:ccache_enabled => ccache_enabled\?\(podfile_properties\),\s*\)/,
+        (match) => `${match}\n${hook}`
+      );
     }
     return mod;
   });
