@@ -1,11 +1,15 @@
 "use client";
 
 import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel";
-import LilacJelly from "@/components/originkit/ui/lilac-jelly";
 import VaneFooterSection from "@/components/originkit/footer-05";
+import VantaHeroSection from "@/components/originkit/hero-90";
+import { Motion3DCard } from "@/components/Motion3DCard";
 import { veilBrand } from "@veil/ui";
+import { motion } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { useWebApp } from "../components/WebAppProvider";
 
 const VEIL_FEATURE_CARDS = [
@@ -48,26 +52,94 @@ function SunMoonIcon({ mode }: { mode: "dark" | "light" }) {
   );
 }
 
-function EyeGlyph({ hidden }: { hidden: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-      {hidden ? <line x1="3" y1="3" x2="21" y2="21" /> : null}
-    </svg>
-  );
-}
-
 export default function PublicLandingPage() {
   const { themeMode, toggleTheme } = useWebApp();
-  const [previewHidden, setPreviewHidden] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const container = mainRef.current;
+    if (!container) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = gsap.context(() => {
+      gsap.from(".landing-carousel-stage", {
+        rotateX: 11,
+        y: 44,
+        scale: 0.96,
+        opacity: 0.4,
+        transformPerspective: 1400,
+        transformOrigin: "center top",
+        duration: 0.9,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".landing-carousel-stage",
+          start: "top 86%",
+          end: "top 38%",
+          scrub: 0.6,
+        },
+      });
+
+      gsap.from("#features .veil-gsap-card", {
+        rotateX: 14,
+        rotateY: -5,
+        y: 38,
+        opacity: 0,
+        transformPerspective: 1200,
+        duration: 0.75,
+        stagger: 0.12,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#features .veil-grid-3",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from("#how-it-works .veil-gsap-card", {
+        rotateX: 14,
+        rotateY: 5,
+        y: 38,
+        opacity: 0,
+        transformPerspective: 1200,
+        duration: 0.75,
+        stagger: 0.12,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#how-it-works .veil-grid-3",
+          start: "top 85%",
+          once: true,
+        },
+      });
+
+      gsap.from(".landing-cta-band", {
+        rotateX: 9,
+        y: 34,
+        scale: 0.97,
+        opacity: 0,
+        transformPerspective: 1400,
+        duration: 0.85,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: ".landing-cta-band",
+          start: "top 88%",
+          once: true,
+        },
+      });
+    }, container);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <div className="landing-page">
       <header className="landing-header">
         <div className="landing-container landing-header-inner">
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span
+            <motion.span
+              whileHover={{ rotate: -6, scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 360, damping: 18 }}
               style={{
                 width: 32,
                 height: 32,
@@ -82,7 +154,7 @@ export default function PublicLandingPage() {
               }}
             >
               V
-            </span>
+            </motion.span>
             <span
               style={{
                 fontFamily: "var(--font-display)",
@@ -102,143 +174,30 @@ export default function PublicLandingPage() {
           </nav>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button
+            <motion.button
               type="button"
               onClick={toggleTheme}
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.94 }}
               className="veil-btn veil-btn-secondary"
               style={{ width: 40, minHeight: 40, padding: 0 }}
               aria-label={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
               <SunMoonIcon mode={themeMode} />
-            </button>
-            <Link href="/app" className="veil-btn veil-btn-primary" style={{ minHeight: 40 }}>
-              Open Web App
-            </Link>
+            </motion.button>
+            <motion.div whileHover={{ y: -1, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Link href="/app" className="veil-btn veil-btn-primary" style={{ minHeight: 40 }}>
+                Open Web App
+              </Link>
+            </motion.div>
           </div>
         </div>
       </header>
 
-      <main style={{ flex: 1 }}>
-        <section className="landing-container landing-hero">
-          <div style={{ display: "flex", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
-            <span className="veil-badge veil-badge-shielded">Protected by Anoma Privacy</span>
-            <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-              <div className="landing-hero-jelly">
-                <LilacJelly
-                  text="SHARE"
-                  size={400}
-                  depth={26}
-                  speed={45}
-                  autoSweep
-                  background="transparent"
-                  restColor={themeMode === "dark" ? "#F5ECEC" : "#1C191A"}
-                  hoverColor={themeMode === "dark" ? "#DF142F" : "#C0001A"}
-                  font={{ fontFamily: "Outfit", fontWeight: 700 }}
-                  placement={{ x: -10, y: 0, angle: 0, tilt: 0 }}
-                  advanced={{
-                    condense: 94,
-                    tracking: 5,
-                    rimColor: "#FFDADD",
-                    studioTop: "#FFFFFF",
-                    studioFloor: themeMode === "dark" ? "#540C17" : "#6E1824",
-                    glowRest: "#C0001A",
-                    glowRestOpacity: themeMode === "dark" ? 20 : 10,
-                    glowHover: "#FF2E49",
-                    glowHoverOpacity: themeMode === "dark" ? 58 : 38,
-                    glowBlur: 40,
-                  }}
-                />
-              </div>
-              <h1 className="landing-hero-title">
-                <span className="sr-only">Share </span>expenses without sharing your life.
-              </h1>
-            </div>
-            <p
-              style={{
-                fontSize: 17,
-                lineHeight: 1.6,
-                color: "var(--text-secondary)",
-                maxWidth: 540,
-              }}
-            >
-              Split dinners, pool trip funds over WhatsApp, and send everyday payments to friends—while
-              keeping your account balance and personal financial history strictly private.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 4 }}>
-              <Link href="/app" className="veil-btn veil-btn-primary">
-                Launch VEIL on Web
-              </Link>
-              <a href="#how-it-works" className="veil-btn veil-btn-secondary">
-                See How It Works
-              </a>
-            </div>
-            <p style={{ fontSize: 12, color: "var(--text-muted)" }}>
-              Available for iOS, Android, and instant WhatsApp invite links on the web.
-            </p>
-          </div>
+      <main ref={mainRef} style={{ flex: 1, perspective: 1400 }}>
+        <VantaHeroSection />
 
-          <div className="veil-card-hero" aria-label="Interactive product preview">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="veil-badge veil-badge-shielded">Private Account</span>
-              <button
-                type="button"
-                onClick={() => setPreviewHidden((prev) => !prev)}
-                className="veil-btn"
-                aria-label={previewHidden ? "Show preview balance" : "Hide preview balance"}
-                style={{
-                  minHeight: 36,
-                  width: 36,
-                  padding: 0,
-                  background: "var(--hero-pill)",
-                  color: "var(--hero-fg)",
-                }}
-              >
-                <EyeGlyph hidden={previewHidden} />
-              </button>
-            </div>
-
-            <div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  letterSpacing: "0.1em",
-                  color: "var(--hero-muted)",
-                }}
-              >
-                GROUP SPLIT PREVIEW
-              </div>
-              <div className="veil-display veil-num" style={{ fontSize: 38, fontWeight: 700, marginTop: 4 }}>
-                {previewHidden ? "$ ••••••" : "$0.00"}
-              </div>
-              <p style={{ fontSize: 13, color: "var(--hero-muted)", marginTop: 4 }}>
-                Interactive UI preview · Toggle the eye icon above to mask balances anytime.
-              </p>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: 10,
-                paddingTop: 4,
-              }}
-            >
-              <Link href="/groups" className="veil-btn veil-btn-hero">
-                Create Group
-              </Link>
-              <Link
-                href="/requests"
-                className="veil-btn"
-                style={{ background: "var(--hero-pill)", color: "var(--hero-fg)" }}
-              >
-                Split a Bill
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section id="features" className="landing-container landing-section">
+        <section id="features" className="landing-container landing-section" style={{ transformStyle: "preserve-3d" }}>
           <div
             style={{
               display: "flex",
@@ -292,8 +251,8 @@ export default function PublicLandingPage() {
             />
           </div>
 
-          <div className="veil-grid-3">
-            <article className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="veil-grid-3" style={{ perspective: 1200 }}>
+            <Motion3DCard>
               <span className="veil-badge veil-badge-shielded" style={{ alignSelf: "flex-start" }}>
                 Zero Public Balances
               </span>
@@ -302,9 +261,9 @@ export default function PublicLandingPage() {
                 Friends see that you contributed to a group—never your total balance, savings, or
                 other transactions.
               </p>
-            </article>
+            </Motion3DCard>
 
-            <article className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Motion3DCard>
               <span className="veil-badge veil-badge-neutral" style={{ alignSelf: "flex-start" }}>
                 WhatsApp Ready
               </span>
@@ -313,9 +272,9 @@ export default function PublicLandingPage() {
                 Share one-tap invitation links directly in WhatsApp group chats so friends can join
                 and settle splits fast.
               </p>
-            </article>
+            </Motion3DCard>
 
-            <article className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Motion3DCard>
               <span className="veil-badge veil-badge-neutral" style={{ alignSelf: "flex-start" }}>
                 Device Hardware Vault
               </span>
@@ -324,18 +283,18 @@ export default function PublicLandingPage() {
                 Protected by Face ID and device hardware security. VEIL servers never hold or see
                 your spending credentials.
               </p>
-            </article>
+            </Motion3DCard>
           </div>
         </section>
 
-        <section id="how-it-works" className="landing-container landing-section">
+        <section id="how-it-works" className="landing-container landing-section" style={{ transformStyle: "preserve-3d" }}>
           <div style={{ marginBottom: 24 }}>
             <h2 style={{ fontSize: 28, fontWeight: 700 }}>How VEIL works</h2>
             <p style={{ fontSize: 15, color: "var(--text-secondary)", marginTop: 6 }}>
               Three steps from group chat to settled bill—zero crypto jargon required.
             </p>
           </div>
-          <div className="veil-grid-3">
+          <div className="veil-grid-3" style={{ perspective: 1200 }}>
             {[
               {
                 step: "01",
@@ -353,7 +312,7 @@ export default function PublicLandingPage() {
                 body: "Send individual or multi-recipient payments quietly while tracking group progress without leaking personal data.",
               },
             ].map((item) => (
-              <div key={item.step} className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <Motion3DCard key={item.step}>
                 <span className="veil-mono" style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-crimson)" }}>
                   STEP {item.step}
                 </span>
@@ -361,7 +320,7 @@ export default function PublicLandingPage() {
                 <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.55 }}>
                   {item.body}
                 </p>
-              </div>
+              </Motion3DCard>
             ))}
           </div>
         </section>
@@ -376,12 +335,16 @@ export default function PublicLandingPage() {
               </p>
             </div>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link href="/app" className="veil-btn veil-btn-primary">
-                Open Web App
-              </Link>
-              <Link href="/groups" className="veil-btn veil-btn-hero">
-                Create a Group
-              </Link>
+              <motion.div whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Link href="/app" className="veil-btn veil-btn-primary">
+                  Open Web App
+                </Link>
+              </motion.div>
+              <motion.div whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Link href="/groups" className="veil-btn veil-btn-hero">
+                  Create a Group
+                </Link>
+              </motion.div>
             </div>
           </div>
         </section>
