@@ -1,5 +1,6 @@
 "use client";
 
+import VaneFooterSection from "@/components/originkit/footer-05";
 import { veilBrand } from "@veil/ui";
 import Link from "next/link";
 import { useState } from "react";
@@ -280,35 +281,7 @@ export default function PublicLandingPage() {
         </section>
       </main>
 
-      <footer
-        style={{
-          borderTop: "1px solid var(--border-subtle)",
-          paddingBlock: 28,
-          marginTop: 24,
-        }}
-      >
-        <div
-          className="landing-container"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 16,
-            fontSize: 13,
-            color: "var(--text-muted)",
-          }}
-        >
-          <span>
-            {veilBrand.name} — {veilBrand.subTagline}
-          </span>
-          <div style={{ display: "flex", gap: 20 }}>
-            <Link href="/app">Web App</Link>
-            <Link href="/groups">Groups</Link>
-            <Link href="/settings">Settings</Link>
-          </div>
-        </div>
-      </footer>
+      <VaneFooterSection />
     </div>
   );
 }

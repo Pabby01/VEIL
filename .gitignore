@@ -32,3 +32,6 @@ coverage/
 
 # Cloned upstream reference SDK (managed separately)
 anoma-app-sdk/
+
+# Originkit agent brief scratch folder
+.originkit/
