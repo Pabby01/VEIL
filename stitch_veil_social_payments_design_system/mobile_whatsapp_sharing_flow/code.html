@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEIL — WhatsApp Sharing Flow</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'anoma-crimson': '#F51C2B',
+        'anoma-lime': '#C4FC50',
+        'anoma-obsidian': '#131313',
+        'anoma-stone': '#F5ECEC',
+        'anoma-grey': '#999999',
+        'anoma-white': '#FFFFFF',
+        'light-surface': '#F5ECEC',
+        'light-surface-container-low': '#FAF5F5',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-high': '#EAE0E0',
+        'light-on-surface': '#131313',
+        'light-on-surface-variant': '#5F5E5E',
+        'light-outline': '#929090',
+        'light-outline-variant': '#E4D8D8',
+        'light-primary': '#C0001A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDAD6',
+        'light-on-primary-container': '#410003',
+        'light-hero-card': '#131313',
+        'light-on-hero-card': '#FFFFFF',
+        'light-secondary': '#4A6700',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4FC50',
+        'light-on-secondary-container': '#141F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'dark-surface': '#131313',
+        'dark-surface-container-low': '#1C1B1B',
+        'dark-surface-container': '#252323',
+        'dark-surface-container-high': '#313030',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#ADABAA',
+        'dark-outline': '#787776',
+        'dark-outline-variant': '#2E2B2B',
+        'dark-primary': '#C0001A',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#2E1416',
+        'dark-on-primary-container': '#FFB3AD',
+        'dark-hero-card': '#F5ECEC',
+        'dark-on-hero-card': '#131313',
+        'dark-secondary': '#C4FC50',
+        'dark-on-secondary': '#141F00',
+        'dark-secondary-container': '#1F2913',
+        'dark-on-secondary-container': '#C4FC50',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+        'progress-fill': '380ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'progress-fill': '50ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'progress-fill': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col pb-12" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Task Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-group-detail/GroupDetail.html" aria-label="Back to Lisbon Villa" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="title-lg" class="font-headline text-title-lg">WhatsApp Invite</h1>
+      <button type="button" onclick="toggleTheme()" aria-label="Switch light or dark theme" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[18px]">contrast</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- Mode Switcher: Sender vs Friend's View -->
+      <div class="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" onclick="switchMode(&#39;send&#39;, this)" class="wa-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Send Invite</span>
+        </button>
+        <button type="button" onclick="switchMode(&#39;preview&#39;, this)" class="wa-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Friend&#39;s View</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Send via WhatsApp -->
+      <section id="panel-send" class="flex flex-col gap-gutter-lg">
+        <!-- Rich WhatsApp Message Card Preview -->
+        <div class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">WhatsApp Message Preview</span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Ready</span>
+            </span>
+          </div>
+
+          <div class="rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-md">
+            <!-- Rich Link Preview -->
+            <div class="rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div>
+                <p data-design-text-token="label-lg" class="font-headline text-label-lg">Lisbon Villa · VEIL</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm opacity-75">$480.00 per person · 4 of 5 paid</p>
+              </div>
+              <span class="material-symbols-outlined text-[24px] text-anoma-lime">shield_lock</span>
+            </div>
+
+            <p data-design-text-token="body-md" class="font-body text-body-md">
+              Hey! Join our Lisbon Villa pool on VEIL. Your share is $480.00 — you can pay privately in one tap without sharing your wallet balance.
+            </p>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+              https://veil.app/join/lisbon-76
+            </p>
+          </div>
+        </div>
+
+        <!-- Privacy Assurance -->
+        <div class="rounded-xl bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container p-gutter-lg flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5">verified_user</span>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm">
+            Friends only see the group name, goal progress, and that you invited them. Your personal balance stays hidden.
+          </p>
+        </div>
+
+        <!-- Primary & Secondary Share Actions -->
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" onclick="launchWhatsApp()" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px]">chat</span>
+            <span id="wa-btn-label" data-design-text-token="label-lg" class="font-label text-label-lg">Open in WhatsApp</span>
+          </button>
+          <button type="button" onclick="copyInvite(this)" class="w-full py-gutter-md rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]">content_copy</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Copy Invite Link</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Panel 2: Friend's Mobile Landing View -->
+      <section id="panel-preview" class="hidden flex-col gap-gutter-lg">
+        <div class="rounded-xl bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card p-gutter-xl flex flex-col gap-gutter-lg shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-current/15">
+              <span class="material-symbols-outlined text-[14px]">person_add</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Invited by Maya Chen</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-anoma-lime">76% funded</span>
+          </div>
+
+          <div>
+            <h2 data-design-text-token="headline-lg-mobile" class="font-display text-headline-lg-mobile">Lisbon Villa</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md opacity-75">4 of 5 friends have contributed · $1,840 / $2,400</p>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-current/15 overflow-hidden">
+            <div class="h-full bg-anoma-lime rounded-full" style="width: 76%;"></div>
+          </div>
+
+          <div class="rounded-DEFAULT bg-current/10 p-gutter-md flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md">Your suggested share</span>
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg tabular-nums">$480.00</span>
+          </div>
+        </div>
+
+        <a href="../mobile-onboarding/Onboarding.html" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Join Group &amp; Contribute</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function switchMode(mode, btn) {
+      document.querySelectorAll('.wa-tab').forEach(t => {
+        t.className = 'wa-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      });
+      btn.className = 'wa-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card';
+      document.getElementById('panel-send').classList.toggle('hidden', mode !== 'send');
+      document.getElementById('panel-send').classList.toggle('flex', mode === 'send');
+      document.getElementById('panel-preview').classList.toggle('hidden', mode !== 'preview');
+      document.getElementById('panel-preview').classList.toggle('flex', mode === 'preview');
+    }
+    function launchWhatsApp() {
+      const lbl = document.getElementById('wa-btn-label');
+      lbl.textContent = 'Opening WhatsApp...';
+      setTimeout(() => { lbl.textContent = 'Open in WhatsApp'; }, 2000);
+    }
+    function copyInvite(btn) {
+      try { navigator.clipboard.writeText('https://veil.app/join/lisbon-76'); } catch (e) {}
+      const span = btn.querySelector('span:last-child');
+      span.textContent = 'Link Copied!';
+      setTimeout(() => { span.textContent = 'Copy Invite Link'; }, 1800);
+    }
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('veil-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+    }
+    try {
+      if (localStorage.getItem('veil-theme') === 'light') document.documentElement.classList.remove('dark');
+    } catch (e) {}
+  </script>
+
+
+</body></html>

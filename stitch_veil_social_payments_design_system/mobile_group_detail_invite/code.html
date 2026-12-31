@@ -1,0 +1,274 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEIL — Group Detail &amp; Invite</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'anoma-crimson': '#F51C2B',
+        'anoma-lime': '#C4FC50',
+        'anoma-obsidian': '#131313',
+        'anoma-stone': '#F5ECEC',
+        'anoma-grey': '#999999',
+        'anoma-white': '#FFFFFF',
+        'light-surface': '#F5ECEC',
+        'light-surface-container-low': '#FAF5F5',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-high': '#EAE0E0',
+        'light-on-surface': '#131313',
+        'light-on-surface-variant': '#5F5E5E',
+        'light-outline': '#929090',
+        'light-outline-variant': '#E4D8D8',
+        'light-primary': '#C0001A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDAD6',
+        'light-on-primary-container': '#410003',
+        'light-hero-card': '#131313',
+        'light-on-hero-card': '#FFFFFF',
+        'light-secondary': '#4A6700',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4FC50',
+        'light-on-secondary-container': '#141F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'dark-surface': '#131313',
+        'dark-surface-container-low': '#1C1B1B',
+        'dark-surface-container': '#252323',
+        'dark-surface-container-high': '#313030',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#ADABAA',
+        'dark-outline': '#787776',
+        'dark-outline-variant': '#2E2B2B',
+        'dark-primary': '#C0001A',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#2E1416',
+        'dark-on-primary-container': '#FFB3AD',
+        'dark-hero-card': '#F5ECEC',
+        'dark-on-hero-card': '#131313',
+        'dark-secondary': '#C4FC50',
+        'dark-on-secondary': '#141F00',
+        'dark-secondary-container': '#1F2913',
+        'dark-on-secondary-container': '#C4FC50',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+        'progress-fill': '380ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'progress-fill': '50ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'progress-fill': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-groups/Groups.html" aria-label="Back to Groups" class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="title-lg" class="font-headline text-title-lg">Lisbon Villa</h1>
+      <button type="button" onclick="document.getElementById(&#39;invite-dialog&#39;).showModal()" aria-label="Invite friends" class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]">person_add</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- Contribution Goal Card -->
+      <section aria-label="Contribution Goal" class="rounded-xl bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="px-gutter-md py-gutter-xs rounded-full bg-current/10 font-label text-label-sm">Trip · Ends Jul 12</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">76% funded</span>
+        </div>
+
+        <div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm opacity-70">Pooled privately</p>
+          <div data-design-text-token="headline-lg" class="font-headline text-headline-lg tabular-nums">
+            $1,840 <span class="text-title-md opacity-60">/ $2,400</span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full bg-current/15 overflow-hidden">
+          <div class="h-full bg-anoma-lime rounded-full" style="width: 76%;"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <a href="../mobile-requests/PaymentRequests.html" class="py-gutter-md px-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Request Split</span>
+          </a>
+          <button type="button" onclick="document.getElementById(&#39;invite-dialog&#39;).showModal()" class="py-gutter-md px-gutter-md rounded-xl bg-current/10 text-center">
+            <span data-design-text-token="label-md" class="font-label text-label-md">WhatsApp Invite</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Members & Contributions -->
+      <section aria-label="Members" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-headline text-title-lg">Members (5)</h2>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">$480 per person</span>
+        </div>
+
+        <div class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-full bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card font-headline text-label-md flex items-center justify-center">MC</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Maya Chen (You)</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Organizer · Confirmed</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary dark:text-dark-secondary tabular-nums">$480.00</span>
+          </div>
+
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container font-headline text-label-md flex items-center justify-center">LO</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Liam O&#39;Connor</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Confirmed · 2h ago</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary dark:text-dark-secondary tabular-nums">$480.00</span>
+          </div>
+
+          <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-9 h-9 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-headline text-label-md flex items-center justify-center">AK</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Amara Kofi</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-primary dark:text-dark-on-primary-container">Pending · $80 remaining</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">$400.00</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- WhatsApp & Share Link Invite Modal -->
+    <dialog id="invite-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="invite-title" class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl max-w-[358px] w-full shadow-2xl">
+      <header class="flex items-center justify-between mb-gutter-md">
+        <h2 id="invite-title" data-design-text-token="title-lg" class="font-headline text-title-lg">Invite to Lisbon Villa</h2>
+        <button type="button" onclick="document.getElementById(&#39;invite-dialog&#39;).close()" aria-label="Close invite modal" class="w-8 h-8 rounded-full flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </header>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">
+        Friends see the group goal and who invited them—never your private balance.
+      </p>
+      <div class="p-gutter-md rounded-DEFAULT bg-light-surface-container-high dark:bg-dark-surface-container flex items-center justify-between gap-gutter-sm mb-gutter-lg">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm truncate">veil.app/join/lisbon-76</span>
+        <button type="button" onclick="this.textContent=&#39;Copied&#39;" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card font-label text-label-sm shrink-0">Copy</button>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;invite-dialog&#39;).close()" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[18px]">share</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Share on WhatsApp</span>
+      </button>
+    </dialog>
+
+    <!-- Shared Floating Pill Bottom Navigation -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[358px] bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-gutter-md py-gutter-sm flex items-center justify-between shadow-2xl z-30">
+      <a href="../mobile-home/HomeDashboard.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../mobile-groups/Groups.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface dark:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;FILL&#39; 1;">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Groups</span>
+      </a>
+      <a href="../mobile-send-payment/SendPayment.html" aria-label="Send Payment" class="w-12 h-12 -my-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[24px]">bolt</span>
+      </a>
+      <a href="../mobile-requests/PaymentRequests.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">request_quote</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+      </a>
+      <a href="../mobile-group-detail/GroupDetail.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">history</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activity</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    try {
+      if (localStorage.getItem('veil-theme') === 'light') document.documentElement.classList.remove('dark');
+    } catch (e) {}
+  </script>
+
+
+</body></html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEIL — Payment Requests</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'anoma-crimson': '#F51C2B',
+        'anoma-lime': '#C4FC50',
+        'anoma-obsidian': '#131313',
+        'anoma-stone': '#F5ECEC',
+        'anoma-grey': '#999999',
+        'anoma-white': '#FFFFFF',
+        'light-surface': '#F5ECEC',
+        'light-surface-container-low': '#FAF5F5',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-high': '#EAE0E0',
+        'light-on-surface': '#131313',
+        'light-on-surface-variant': '#5F5E5E',
+        'light-outline': '#929090',
+        'light-outline-variant': '#E4D8D8',
+        'light-primary': '#C0001A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDAD6',
+        'light-on-primary-container': '#410003',
+        'light-hero-card': '#131313',
+        'light-on-hero-card': '#FFFFFF',
+        'light-secondary': '#4A6700',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4FC50',
+        'light-on-secondary-container': '#141F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'dark-surface': '#131313',
+        'dark-surface-container-low': '#1C1B1B',
+        'dark-surface-container': '#252323',
+        'dark-surface-container-high': '#313030',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#ADABAA',
+        'dark-outline': '#787776',
+        'dark-outline-variant': '#2E2B2B',
+        'dark-primary': '#C0001A',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#2E1416',
+        'dark-on-primary-container': '#FFB3AD',
+        'dark-hero-card': '#F5ECEC',
+        'dark-on-hero-card': '#131313',
+        'dark-secondary': '#C4FC50',
+        'dark-on-secondary': '#141F00',
+        'dark-secondary-container': '#1F2913',
+        'dark-on-secondary-container': '#C4FC50',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+        'progress-fill': '380ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'progress-fill': '50ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'progress-fill': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared App Shell Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../mobile-onboarding/Onboarding.html" class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center relative shrink-0" aria-label="Maya Chen Profile">
+          <span data-design-text-token="label-lg" class="font-headline text-label-lg">MC</span>
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Private session active" class="w-2.5 h-2.5 rounded-full bg-anoma-lime border-2 border-light-surface dark:border-dark-surface absolute -bottom-0.5 -right-0.5"></span>
+        </a>
+        <div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Who Owes What</p>
+          <h1 data-design-text-token="title-md" class="font-headline text-title-md">Payment Requests</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">shield_lock</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Shielded</span>
+        </span>
+        <button type="button" onclick="toggleTheme()" aria-label="Switch light or dark theme" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">contrast</span>
+        </button>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="document.getElementById(&#39;new-request-dialog&#39;).showModal()" aria-label="Create payment request" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[19px]">add</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- Segmented Tabs -->
+      <div class="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" onclick="showTab(&#39;incoming&#39;, this)" class="req-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card">
+          <span data-design-text-token="label-md" class="font-label text-label-md">You Owe (1)</span>
+        </button>
+        <button type="button" onclick="showTab(&#39;sent&#39;, this)" class="req-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Owed to You</span>
+        </button>
+        <button type="button" onclick="showTab(&#39;done&#39;, this)" class="req-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Completed</span>
+        </button>
+      </div>
+
+      <!-- Incoming Tab -->
+      <section id="tab-incoming" class="flex flex-col gap-gutter-md">
+        <article class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between">
+            <div>
+              <h2 data-design-text-token="title-lg" class="font-headline text-title-lg">Friday Ramen</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Requested by Liam O&#39;Connor · 2h ago</p>
+            </div>
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg tabular-nums">$42.50</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Equal 4-way split ($170.00 total) · Paid in USDC
+          </p>
+          <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <a href="../mobile-send-payment/SendPayment.html" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Review &amp; Pay $42.50</span>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <!-- Sent Tab -->
+      <section id="tab-sent" hidden class="flex flex-col gap-gutter-md">
+        <article class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between">
+            <div>
+              <h2 data-design-text-token="title-lg" class="font-headline text-title-lg">Lisbon Villa Deposit</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">4 of 5 paid · $1,840 received</p>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary dark:text-dark-secondary tabular-nums">76%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container overflow-hidden">
+            <div class="h-full bg-light-secondary dark:bg-dark-secondary rounded-full" style="width: 76%;"></div>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-xs">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-anoma-crimson">Waiting on Amara ($80)</span>
+            <button type="button" onclick="this.textContent=&#39;Reminded&#39;" class="px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-surface-container-high dark:bg-dark-surface-container font-label text-label-sm">Send Reminder</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Completed Tab -->
+      <section id="tab-done" hidden class="flex flex-col gap-gutter-md">
+        <article class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-center justify-between">
+          <div>
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md">Oak Street Rent</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Confirmed · 3 of 3 settled</p>
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-light-secondary dark:text-dark-secondary tabular-nums">$2,700.00</span>
+        </article>
+      </section>
+    </main>
+
+    <!-- Create Request Modal -->
+    <dialog id="new-request-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="new-req-title" class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl max-w-[358px] w-full shadow-2xl">
+      <header class="flex items-center justify-between mb-gutter-lg">
+        <h2 id="new-req-title" data-design-text-token="title-lg" class="font-headline text-title-lg">New Payment Request</h2>
+        <button type="button" onclick="document.getElementById(&#39;new-request-dialog&#39;).close()" aria-label="Close modal" class="w-8 h-8 rounded-full flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </header>
+      <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault(); document.getElementById(&#39;new-request-dialog&#39;).close();">
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Group or recipient</span>
+          <select class="w-full px-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+            <option>Lisbon Villa (5 members)</option>
+            <option>Friday Ramen Club (4 members)</option>
+            <option>Liam O&#39;Connor</option>
+          </select>
+        </label>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Amount</span>
+            <input type="number" value="60.00" inputmode="decimal" class="w-full px-gutter-md py-gutter-md rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md tabular-nums">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Asset</span>
+            <select class="w-full px-gutter-md py-gutter-md rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+              <option>USDC</option>
+              <option>USDT</option>
+              <option>ETH</option>
+            </select>
+          </label>
+        </div>
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Purpose</span>
+          <input type="text" placeholder="e.g., Airport taxi split" class="w-full px-gutter-lg py-gutter-md rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md">
+        </label>
+        <button type="submit" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary mt-gutter-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Create &amp; Share Link</span>
+        </button>
+      </form>
+    </dialog>
+
+    <!-- Shared Floating Pill Bottom Navigation -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[358px] bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-gutter-md py-gutter-sm flex items-center justify-between shadow-2xl z-30">
+      <a href="../mobile-home/HomeDashboard.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../mobile-groups/Groups.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Groups</span>
+      </a>
+      <a href="../mobile-send-payment/SendPayment.html" aria-label="Send Payment" class="w-12 h-12 -my-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-lg hover:scale-105 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-[24px]">bolt</span>
+      </a>
+      <a href="../mobile-requests/PaymentRequests.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface dark:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]" style="font-variation-settings: &#39;FILL&#39; 1;">request_quote</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests</span>
+      </a>
+      <a href="../mobile-group-detail/GroupDetail.html" class="flex flex-col items-center gap-0.5 px-gutter-md py-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[21px]">history</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activity</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    function showTab(name, btn) {
+      ['incoming', 'sent', 'done'].forEach(t => {
+        document.getElementById('tab-' + t).hidden = (t !== name);
+      });
+      document.querySelectorAll('.req-tab').forEach(b => {
+        b.className = 'req-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      });
+      btn.className = 'req-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card';
+    }
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('veil-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+    }
+    try {
+      if (localStorage.getItem('veil-theme') === 'light') document.documentElement.classList.remove('dark');
+    } catch (e) {}
+  </script>
+
+
+</body></html>

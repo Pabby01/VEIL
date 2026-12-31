@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEIL — Split Bill Calculator</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'anoma-crimson': '#F51C2B',
+        'anoma-lime': '#C4FC50',
+        'anoma-obsidian': '#131313',
+        'anoma-stone': '#F5ECEC',
+        'anoma-grey': '#999999',
+        'anoma-white': '#FFFFFF',
+        'light-surface': '#F5ECEC',
+        'light-surface-container-low': '#FAF5F5',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-high': '#EAE0E0',
+        'light-on-surface': '#131313',
+        'light-on-surface-variant': '#5F5E5E',
+        'light-outline': '#929090',
+        'light-outline-variant': '#E4D8D8',
+        'light-primary': '#C0001A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDAD6',
+        'light-on-primary-container': '#410003',
+        'light-hero-card': '#131313',
+        'light-on-hero-card': '#FFFFFF',
+        'light-secondary': '#4A6700',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C4FC50',
+        'light-on-secondary-container': '#141F00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'dark-surface': '#131313',
+        'dark-surface-container-low': '#1C1B1B',
+        'dark-surface-container': '#252323',
+        'dark-surface-container-high': '#313030',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#ADABAA',
+        'dark-outline': '#787776',
+        'dark-outline-variant': '#2E2B2B',
+        'dark-primary': '#C0001A',
+        'dark-on-primary': '#FFFFFF',
+        'dark-primary-container': '#2E1416',
+        'dark-on-primary-container': '#FFB3AD',
+        'dark-hero-card': '#F5ECEC',
+        'dark-on-hero-card': '#131313',
+        'dark-secondary': '#C4FC50',
+        'dark-on-secondary': '#141F00',
+        'dark-secondary-container': '#1F2913',
+        'dark-on-secondary-container': '#C4FC50',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.35px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+        'progress-fill': '380ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'progress-fill': '50ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'progress-fill': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col pb-12" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Task Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../mobile-home/HomeDashboard.html" aria-label="Back to Home" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="title-lg" class="font-headline text-title-lg">Split a Bill</h1>
+      <button type="button" onclick="toggleTheme()" aria-label="Switch light or dark theme" class="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[18px]">contrast</span>
+      </button>
+    </header>
+
+    <main class="px-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- Bill Total Hero Card -->
+      <section aria-label="Bill Amount" class="rounded-xl bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card p-gutter-xl flex flex-col gap-gutter-md shadow-xl">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-md" class="font-label text-label-md opacity-70 uppercase tracking-wider">Total Bill</span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-current/15">
+            <span class="material-symbols-outlined text-[14px]">ramen_dining</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Friday Ramen</span>
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-gutter-xs">
+          <span data-design-text-token="headline-lg-mobile" class="font-display text-headline-lg-mobile opacity-75">$</span>
+          <input id="bill-input" type="number" value="170.00" step="0.50" min="1" oninput="recalcSplit()" aria-label="Total bill amount in USD" class="w-full bg-transparent border-0 p-0 font-display text-display-lg-mobile tabular-nums focus:ring-0">
+        </div>
+
+        <!-- Tip Selector -->
+        <div class="flex items-center justify-between gap-gutter-xs pt-gutter-xs">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-75">Add tip:</span>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" onclick="setTip(0, this)" class="tip-btn px-gutter-md py-gutter-xs rounded-full bg-anoma-lime text-light-on-secondary-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">0%</span>
+            </button>
+            <button type="button" onclick="setTip(10, this)" class="tip-btn px-gutter-md py-gutter-xs rounded-full bg-current/10">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">10%</span>
+            </button>
+            <button type="button" onclick="setTip(15, this)" class="tip-btn px-gutter-md py-gutter-xs rounded-full bg-current/10">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">15%</span>
+            </button>
+            <button type="button" onclick="setTip(20, this)" class="tip-btn px-gutter-md py-gutter-xs rounded-full bg-current/10">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">20%</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Split Mode Switcher -->
+      <div class="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-xl bg-light-surface-container-high dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+        <button type="button" onclick="setSplitMode(&#39;equal&#39;, this)" class="mode-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Equal Split</span>
+        </button>
+        <button type="button" onclick="setSplitMode(&#39;custom&#39;, this)" class="mode-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Custom %</span>
+        </button>
+      </div>
+
+      <!-- Members Breakdown -->
+      <section aria-label="Split Breakdown" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md">Friends (<span id="active-count">4</span>)</h2>
+          <span id="per-person-summary" data-design-text-token="label-md" class="font-label text-label-md text-light-secondary dark:text-dark-secondary tabular-nums">$42.50 each</span>
+        </div>
+
+        <div class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+          <label class="p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer">
+            <div class="flex items-center gap-gutter-md">
+              <input type="checkbox" checked onchange="recalcSplit()" class="member-check rounded-sm text-light-primary dark:text-dark-primary focus:ring-0">
+              <span class="w-9 h-9 rounded-full bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card font-headline text-label-md flex items-center justify-center">MC</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Maya Chen (You)</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Paid the bill</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-lg" class="member-share font-label text-label-lg tabular-nums">$42.50</span>
+          </label>
+
+          <label class="p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer">
+            <div class="flex items-center gap-gutter-md">
+              <input type="checkbox" checked onchange="recalcSplit()" class="member-check rounded-sm text-light-primary dark:text-dark-primary focus:ring-0">
+              <span class="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container font-headline text-label-md flex items-center justify-center">LO</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Liam O&#39;Connor</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Will receive request</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-lg" class="member-share font-label text-label-lg tabular-nums">$42.50</span>
+          </label>
+
+          <label class="p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer">
+            <div class="flex items-center gap-gutter-md">
+              <input type="checkbox" checked onchange="recalcSplit()" class="member-check rounded-sm text-light-primary dark:text-dark-primary focus:ring-0">
+              <span class="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container font-headline text-label-md flex items-center justify-center">ZP</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Zoe Patel</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Will receive request</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-lg" class="member-share font-label text-label-lg tabular-nums">$42.50</span>
+          </label>
+
+          <label class="p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer">
+            <div class="flex items-center gap-gutter-md">
+              <input type="checkbox" checked onchange="recalcSplit()" class="member-check rounded-sm text-light-primary dark:text-dark-primary focus:ring-0">
+              <span class="w-9 h-9 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-headline text-label-md flex items-center justify-center">AK</span>
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg">Amara Kofi</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Will receive request</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-lg" class="member-share font-label text-label-lg tabular-nums">$42.50</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Primary Action -->
+      <button type="button" onclick="document.getElementById(&#39;split-sent-dialog&#39;).showModal()" class="w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center gap-gutter-sm shadow-lg">
+        <span class="material-symbols-outlined text-[20px]">send</span>
+        <span id="send-split-label" data-design-text-token="label-lg" class="font-label text-label-lg">Send 3 Split Requests</span>
+      </button>
+    </main>
+
+    <!-- Split Confirmation Modal -->
+    <dialog id="split-sent-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="split-sent-title" class="rounded-xl bg-light-surface-container dark:bg-dark-surface-container-low text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl max-w-[358px] w-full shadow-2xl">
+      <header class="flex items-center justify-between mb-gutter-md">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+          <span class="material-symbols-outlined text-[14px]">check_circle</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Requests Sent</span>
+        </span>
+        <button type="button" onclick="document.getElementById(&#39;split-sent-dialog&#39;).close()" aria-label="Close modal" class="w-8 h-8 rounded-full flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </header>
+      <h2 id="split-sent-title" data-design-text-token="title-lg" class="font-headline text-title-lg mb-gutter-xs">Friday Ramen Split Sent</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mb-gutter-lg">
+        Each selected friend received a private payment request. Your personal balance remains hidden.
+      </p>
+      <a href="../mobile-requests/PaymentRequests.html" class="block w-full py-gutter-md rounded-xl bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-center">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">View Payment Requests</span>
+      </a>
+    </dialog>
+  </div>
+
+  <script>
+    let currentTip = 0;
+    function setTip(pct, btn) {
+      currentTip = pct;
+      document.querySelectorAll('.tip-btn').forEach(b => {
+        b.className = 'tip-btn px-gutter-md py-gutter-xs rounded-full bg-current/10';
+      });
+      btn.className = 'tip-btn px-gutter-md py-gutter-xs rounded-full bg-anoma-lime text-light-on-secondary-container';
+      recalcSplit();
+    }
+    function setSplitMode(mode, btn) {
+      document.querySelectorAll('.mode-tab').forEach(t => {
+        t.className = 'mode-tab py-gutter-sm rounded-DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      });
+      btn.className = 'mode-tab py-gutter-sm rounded-DEFAULT bg-light-hero-card dark:bg-dark-hero-card text-light-on-hero-card dark:text-dark-on-hero-card';
+    }
+    function recalcSplit() {
+      const base = parseFloat(document.getElementById('bill-input').value) || 0;
+      const total = base * (1 + currentTip / 100);
+      const checks = Array.from(document.querySelectorAll('.member-check'));
+      const shares = Array.from(document.querySelectorAll('.member-share'));
+      const active = checks.filter(c => c.checked).length;
+      const each = active > 0 ? total / active : 0;
+      document.getElementById('active-count').textContent = active;
+      document.getElementById('per-person-summary').textContent = '$' + each.toFixed(2) + ' each';
+      checks.forEach((c, i) => {
+        shares[i].textContent = c.checked ? '$' + each.toFixed(2) : '$0.00';
+      });
+      const reqCount = Math.max(0, active - (checks[0].checked ? 1 : 0));
+      document.getElementById('send-split-label').textContent = 'Send ' + reqCount + ' Split Request' + (reqCount === 1 ? '' : 's');
+    }
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('veil-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+    }
+    try {
+      if (localStorage.getItem('veil-theme') === 'light') document.documentElement.classList.remove('dark');
+    } catch (e) {}
+  </script>
+
+
+</body></html>
