@@ -1,10 +1,38 @@
 "use client";
 
+import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel";
 import VaneFooterSection from "@/components/originkit/footer-05";
 import { veilBrand } from "@veil/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { useWebApp } from "../components/WebAppProvider";
+
+const VEIL_FEATURE_CARDS = [
+  {
+    image: { src: "/images/carousel/card-01-dashboard.png", alt: "VEIL Mobile Home Dashboard" },
+    imageY: 0,
+  },
+  {
+    image: { src: "/images/carousel/card-02-whatsapp.png", alt: "WhatsApp Group Invitations" },
+    imageY: 0,
+  },
+  {
+    image: { src: "/images/carousel/card-03-vault.png", alt: "VEIL Hardware Vault Security Settings" },
+    imageY: 0,
+  },
+  {
+    image: { src: "/images/carousel/card-04-privacy.png", alt: "Zero Public Balances Privacy Model" },
+    imageY: 0,
+  },
+  {
+    image: { src: "/images/carousel/card-05-requests.png", alt: "Structured Payment Requests" },
+    imageY: 0,
+  },
+  {
+    image: { src: "/images/carousel/card-06-settlements.png", alt: "Multi-Recipient Group Settlements" },
+    imageY: 0,
+  },
+];
 
 function SunMoonIcon({ mode }: { mode: "dark" | "light" }) {
   return mode === "dark" ? (
@@ -180,12 +208,58 @@ export default function PublicLandingPage() {
         </section>
 
         <section id="features" className="landing-container landing-section">
-          <div style={{ marginBottom: 24 }}>
-            <h2 style={{ fontSize: 28, fontWeight: 700 }}>Built for everyday privacy</h2>
-            <p style={{ fontSize: 15, color: "var(--text-secondary)", marginTop: 6 }}>
-              Simple like a modern bank app, backed by zero-leak privacy underneath.
-            </p>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: 12,
+              marginBottom: 24,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 28, fontWeight: 700 }}>Built for everyday privacy</h2>
+              <p style={{ fontSize: 15, color: "var(--text-secondary)", marginTop: 6 }}>
+                Simple like a modern bank app, backed by zero-leak privacy underneath.
+              </p>
+            </div>
+            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+              Drag, scroll, or click cards to explore VEIL
+            </span>
           </div>
+
+          <div className="landing-carousel-stage" aria-label="VEIL features and app preview carousel">
+            <CrumpleCardCarousel
+              images={VEIL_FEATURE_CARDS}
+              itemWidth={620}
+              itemHeight={504}
+              gap={-90}
+              radius={12}
+              speed={14}
+              hold={1800}
+              crumple={92}
+              scrollSens={35}
+              dragSens={100}
+              bounce={8}
+              direction="horizontal"
+              background="transparent"
+              advanced={{
+                paper: "#1C1A1A",
+                glow: 12,
+                shadow: 48,
+                pitch: 86,
+                ambient: 56,
+              }}
+              style={{
+                minWidth: 0,
+                minHeight: 0,
+                width: "100%",
+                height: "100%",
+              }}
+            />
+          </div>
+
           <div className="veil-grid-3">
             <article className="veil-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <span className="veil-badge veil-badge-shielded" style={{ alignSelf: "flex-start" }}>

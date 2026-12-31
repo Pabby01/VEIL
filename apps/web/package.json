@@ -19,12 +19,14 @@
     "next": "^15.3.2",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "three": "^0.188.0",
     "zustand": "^5.0.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "19.2.18",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.188.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",

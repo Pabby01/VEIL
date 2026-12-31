@@ -343,6 +343,17 @@ dialog::backdrop {
   padding-block: 48px;
 }
 
+.landing-carousel-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(360px, 52vw, 520px);
+  border-radius: 28px;
+  border: 1px solid var(--border-subtle);
+  background: radial-gradient(75% 85% at 50% 45%, rgba(192, 0, 26, 0.16), transparent 72%), #131313;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
 .landing-cta-band {
   border-radius: 28px;
   padding: 40px 36px;
