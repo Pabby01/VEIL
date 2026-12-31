@@ -1,6 +1,7 @@
 "use client";
 
 import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel";
+import LilacJelly from "@/components/originkit/ui/lilac-jelly";
 import VaneFooterSection from "@/components/originkit/footer-05";
 import { veilBrand } from "@veil/ui";
 import Link from "next/link";
@@ -119,9 +120,39 @@ export default function PublicLandingPage() {
 
       <main style={{ flex: 1 }}>
         <section className="landing-container landing-hero">
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18, alignItems: "flex-start" }}>
             <span className="veil-badge veil-badge-shielded">Protected by Anoma Privacy</span>
-            <h1 className="landing-hero-title">{veilBrand.tagline}</h1>
+            <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
+              <div className="landing-hero-jelly">
+                <LilacJelly
+                  text="SHARE"
+                  size={400}
+                  depth={26}
+                  speed={45}
+                  autoSweep
+                  background="transparent"
+                  restColor={themeMode === "dark" ? "#F5ECEC" : "#1C191A"}
+                  hoverColor={themeMode === "dark" ? "#DF142F" : "#C0001A"}
+                  font={{ fontFamily: "Outfit", fontWeight: 700 }}
+                  placement={{ x: -10, y: 0, angle: 0, tilt: 0 }}
+                  advanced={{
+                    condense: 94,
+                    tracking: 5,
+                    rimColor: "#FFDADD",
+                    studioTop: "#FFFFFF",
+                    studioFloor: themeMode === "dark" ? "#540C17" : "#6E1824",
+                    glowRest: "#C0001A",
+                    glowRestOpacity: themeMode === "dark" ? 20 : 10,
+                    glowHover: "#FF2E49",
+                    glowHoverOpacity: themeMode === "dark" ? 58 : 38,
+                    glowBlur: 40,
+                  }}
+                />
+              </div>
+              <h1 className="landing-hero-title">
+                <span className="sr-only">Share </span>expenses without sharing your life.
+              </h1>
+            </div>
             <p
               style={{
                 fontSize: 17,
@@ -246,10 +277,11 @@ export default function PublicLandingPage() {
               background="transparent"
               advanced={{
                 paper: "#1C1A1A",
-                glow: 12,
-                shadow: 48,
+                glow: 16,
+                shadow: 44,
                 pitch: 86,
-                ambient: 56,
+                ambient: 68,
+                lightAngle: 135,
               }}
               style={{
                 minWidth: 0,

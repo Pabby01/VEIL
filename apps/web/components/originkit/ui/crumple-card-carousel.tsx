@@ -71,7 +71,7 @@ function withMovedControls(props: any): any {
 // ── /moved controls ──
 
 const START_INDEX = 1
-const TEX_W = 512
+const TEX_W = 1024
 
 // card faces shown while the Images list is empty
 const DEFAULT_IMAGES = [

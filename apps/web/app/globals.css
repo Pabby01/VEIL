@@ -333,10 +333,17 @@ dialog::backdrop {
 }
 
 .landing-hero-title {
-  font-size: clamp(2.25rem, 4.6vw, 3.6rem);
-  line-height: 1.06;
+  font-size: clamp(2.15rem, 4.3vw, 3.35rem);
+  line-height: 1.08;
   letter-spacing: -0.03em;
   font-weight: 700;
+}
+
+.landing-hero-jelly {
+  width: min(100%, 310px);
+  height: clamp(124px, 22vw, 174px);
+  margin-left: -6px;
+  margin-block: -20px -10px;
 }
 
 .landing-section {
