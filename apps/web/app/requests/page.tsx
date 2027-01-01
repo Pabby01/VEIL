@@ -3,8 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { buildWhatsAppContributionShareUrl } from "@veil/shared";
 import { useState } from "react";
+import { CopyIcon, RequestsIcon } from "../../components/DashboardIcons";
+import { Motion3DCard } from "../../components/Motion3DCard";
 import { VeilDialog } from "../../components/VeilDialog";
 import { useWebApp } from "../../components/WebAppProvider";
+import { WebAuthDialog } from "../../components/WebAuthDialog";
 import { WebShell } from "../../components/WebShell";
 
 export default function WebRequestsPage() {
@@ -13,9 +16,12 @@ export default function WebRequestsPage() {
 
   const [tab, setTab] = useState<"open" | "completed" | "all">("open");
   const [modalOpen, setModalOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [groupId, setGroupId] = useState("");
   const [amount, setAmount] = useState("");
   const [token, setToken] = useState("USDT");
+  const [error, setError] = useState<string | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: ["web-session"],
@@ -36,9 +42,10 @@ export default function WebRequestsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!userId) throw new Error("Sign in via Settings first.");
+      if (!userId) throw new Error("Sign in first.");
       const picked = groupId || dataQuery.data?.groups[0]?.id;
       if (!picked) throw new Error("Create a group first.");
+      if (!Number(amount) || Number(amount) <= 0) throw new Error("Enter a positive amount.");
       return dataStore.requests.createRequest({
         groupId: picked,
         createdBy: userId,
@@ -50,7 +57,12 @@ export default function WebRequestsPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["web-requests"] });
       await queryClient.invalidateQueries({ queryKey: ["web-dashboard"] });
+      setAmount("");
+      setError(null);
       setModalOpen(false);
+    },
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : "Unable to create request.");
     },
   });
 
@@ -60,13 +72,15 @@ export default function WebRequestsPage() {
     tab === "open" ? r.status === "open" : tab === "completed" ? r.status !== "open" : true,
   );
 
+  const deepLinkFor = (req: (typeof requests)[number]) =>
+    `veil://contribute?groupId=${encodeURIComponent(req.groupId)}&requestId=${encodeURIComponent(req.id)}`;
+
   const shareRequest = (req: (typeof requests)[number]) => {
-    const deepLinkUrl = `veil://contribute?groupId=${encodeURIComponent(req.groupId)}&requestId=${encodeURIComponent(req.id)}`;
     const url = buildWhatsAppContributionShareUrl({
       groupName: groupNames.get(req.groupId) ?? "VEIL Group",
       amount: req.amount,
       tokenSymbol: req.token,
-      deepLinkUrl,
+      deepLinkUrl: deepLinkFor(req),
       dueAtIso: req.dueAt ?? undefined,
     });
     if (typeof window !== "undefined") {
@@ -74,16 +88,21 @@ export default function WebRequestsPage() {
     }
   };
 
+  const handleOpenNew = () => {
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
+    setError(null);
+    setModalOpen(true);
+  };
+
   return (
     <WebShell
       title="Payment Requests"
       subtitle="Coordinate bill splits and share direct payment links"
       action={
-        <button
-          type="button"
-          className="veil-btn veil-btn-primary"
-          onClick={() => setModalOpen(true)}
-        >
+        <button type="button" className="veil-btn veil-btn-primary" onClick={handleOpenNew}>
           + Create Request
         </button>
       }
@@ -102,39 +121,87 @@ export default function WebRequestsPage() {
         ))}
       </div>
 
-      <div className="veil-grid-2">
-        {requests.map((req) => (
-          <article
-            key={req.id}
-            className="veil-card"
-            style={{ display: "flex", flexDirection: "column", gap: 12 }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div>
-                <h2 style={{ fontSize: 17, fontWeight: 700 }}>
-                  {groupNames.get(req.groupId) ?? "Private Group"}
-                </h2>
-                <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                  {req.dueAt ? `Due ${new Date(req.dueAt).toLocaleDateString()}` : "Flexible"}
-                </p>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <div className="veil-mono" style={{ fontWeight: 700 }}>
-                  {req.amount} {req.token}
+      {!sessionQuery.isLoading && !userId ? (
+        <div className="veil-empty-state">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <RequestsIcon size={18} />
+            <strong style={{ fontSize: 16 }}>Sign in to manage split requests</strong>
+          </div>
+          <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.55 }}>
+            Authenticate your session to create payment requests and send WhatsApp contribution
+            reminders.
+          </p>
+          <button type="button" className="veil-btn veil-btn-primary" onClick={() => setAuthOpen(true)}>
+            Sign In / Create Account
+          </button>
+        </div>
+      ) : dataQuery.isLoading ? (
+        <div className="veil-grid-2">
+          <div className="veil-skeleton" style={{ height: 150 }} />
+          <div className="veil-skeleton" style={{ height: 150 }} />
+        </div>
+      ) : requests.length === 0 ? (
+        <div className="veil-empty-state">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <RequestsIcon size={18} />
+            <strong style={{ fontSize: 16 }}>No {tab === "all" ? "" : `${tab} `}requests yet</strong>
+          </div>
+          <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.55 }}>
+            Create a contribution request inside a private group and share a direct payment link.
+          </p>
+          <button type="button" className="veil-btn veil-btn-primary" onClick={handleOpenNew}>
+            + Create First Request
+          </button>
+        </div>
+      ) : (
+        <div className="veil-grid-2" style={{ perspective: 1200 }}>
+          {requests.map((req) => (
+            <Motion3DCard key={req.id}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <h2 style={{ fontSize: 17, fontWeight: 700 }}>
+                    {groupNames.get(req.groupId) ?? "Private Group"}
+                  </h2>
+                  <p style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    {req.dueAt ? `Due ${new Date(req.dueAt).toLocaleDateString()}` : "Flexible"}
+                  </p>
                 </div>
-                <span className="veil-badge veil-badge-warning">{req.status}</span>
+                <div style={{ textAlign: "right" }}>
+                  <div className="veil-mono" style={{ fontWeight: 700 }}>
+                    {req.amount} {req.token}
+                  </div>
+                  <span className="veil-badge veil-badge-warning">{req.status}</span>
+                </div>
               </div>
-            </div>
-            <button
-              type="button"
-              className="veil-btn veil-btn-secondary"
-              onClick={() => shareRequest(req)}
-            >
-              Share to WhatsApp
-            </button>
-          </article>
-        ))}
-      </div>
+              <div style={{ display: "flex", gap: 8, marginTop: "auto", paddingTop: 4 }}>
+                <button
+                  type="button"
+                  className="veil-btn veil-btn-secondary"
+                  style={{ flex: 1, minHeight: 38, fontSize: 13 }}
+                  onClick={() => {
+                    if (typeof navigator !== "undefined" && navigator.clipboard) {
+                      void navigator.clipboard.writeText(deepLinkFor(req));
+                      setCopiedId(req.id);
+                      setTimeout(() => setCopiedId(null), 1800);
+                    }
+                  }}
+                >
+                  <CopyIcon />
+                  <span>{copiedId === req.id ? "Copied ✓" : "Copy Link"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="veil-btn veil-btn-primary"
+                  style={{ flex: 1, minHeight: 38, fontSize: 13 }}
+                  onClick={() => shareRequest(req)}
+                >
+                  Share WhatsApp
+                </button>
+              </div>
+            </Motion3DCard>
+          ))}
+        </div>
+      )}
 
       <VeilDialog
         open={modalOpen}
@@ -160,6 +227,7 @@ export default function WebRequestsPage() {
             Amount
             <input
               className="veil-input veil-mono"
+              placeholder="25.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
@@ -173,15 +241,18 @@ export default function WebRequestsPage() {
             />
           </label>
         </div>
+        {error ? <p style={{ fontSize: 13, color: "var(--danger)" }}>{error}</p> : null}
         <button
           type="button"
           className="veil-btn veil-btn-primary"
           disabled={createMutation.isPending}
           onClick={() => createMutation.mutate()}
         >
-          Publish Request
+          {createMutation.isPending ? "Publishing..." : "Publish Request"}
         </button>
       </VeilDialog>
+
+      <WebAuthDialog open={authOpen} onClose={() => setAuthOpen(false)} />
     </WebShell>
   );
 }

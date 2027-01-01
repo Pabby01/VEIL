@@ -9,8 +9,11 @@ import {
 } from "@veil/shared";
 import Link from "next/link";
 import { useState } from "react";
+import { CopyIcon, GroupsIcon } from "../../components/DashboardIcons";
+import { Motion3DCard } from "../../components/Motion3DCard";
 import { VeilDialog } from "../../components/VeilDialog";
 import { useWebApp } from "../../components/WebAppProvider";
+import { WebAuthDialog } from "../../components/WebAuthDialog";
 import { WebShell } from "../../components/WebShell";
 
 export default function WebGroupsPage() {
@@ -18,12 +21,19 @@ export default function WebGroupsPage() {
   const { dataStore } = useWebApp();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [inviteModal, setInviteModal] = useState<{
+    groupName: string;
+    inviteUrl: string;
+    whatsappUrl: string;
+  } | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [target, setTarget] = useState("");
   const [token, setToken] = useState("USDT");
   const [error, setError] = useState<string | null>(null);
-  const [invitePreview, setInvitePreview] = useState<string | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: ["web-session"],
@@ -39,7 +49,7 @@ export default function WebGroupsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      if (!userId) throw new Error("Sign in via Settings to create a group.");
+      if (!userId) throw new Error("Sign in to create a group.");
       if (!name.trim()) throw new Error("Group name is required.");
       if (!Number(target) || Number(target) <= 0) {
         throw new Error("Target must be positive.");
@@ -65,6 +75,7 @@ export default function WebGroupsPage() {
       setCreateOpen(false);
       setName("");
       setDescription("");
+      setTarget("");
       setError(null);
     },
     onError: (err) => {
@@ -72,8 +83,20 @@ export default function WebGroupsPage() {
     },
   });
 
-  const handleGenerateWhatsAppInvite = async (groupId: string, groupName: string) => {
-    if (!userId) return;
+  const handleOpenCreate = () => {
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
+    setError(null);
+    setCreateOpen(true);
+  };
+
+  const handlePrepareInvite = async (groupId: string, groupName: string) => {
+    if (!userId) {
+      setAuthOpen(true);
+      return;
+    }
     const rawToken = generateInviteToken("veil_grp");
     const tokenHash = hashInvitationToken(rawToken);
     await dataStore.invitations.createInvitation({
@@ -86,10 +109,8 @@ export default function WebGroupsPage() {
       typeof window !== "undefined" ? window.location.origin : "https://veil.example.com";
     const inviteUrl = buildInvitationUrl({ webBaseUrl: baseUrl, token: rawToken });
     const whatsappUrl = buildWhatsAppInviteShareUrl({ groupName, inviteUrl });
-    setInvitePreview(inviteUrl);
-    if (typeof window !== "undefined") {
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    }
+    setCopiedInvite(false);
+    setInviteModal({ groupName, inviteUrl, whatsappUrl });
   };
 
   const groups = groupsQuery.data ?? [];
@@ -99,69 +120,85 @@ export default function WebGroupsPage() {
       title="Private Groups"
       subtitle="Shared payment pools with hidden individual contributions"
       action={
-        <button
-          type="button"
-          className="veil-btn veil-btn-primary"
-          onClick={() => setCreateOpen(true)}
-        >
+        <button type="button" className="veil-btn veil-btn-primary" onClick={handleOpenCreate}>
           + Create Group
         </button>
       }
     >
-      {invitePreview ? (
-        <div className="veil-card" style={{ borderColor: "var(--shielded)" }}>
-          <div style={{ fontWeight: 600, color: "var(--shielded)" }}>
-            WhatsApp Invitation Link Created
+      {!sessionQuery.isLoading && !userId ? (
+        <div className="veil-empty-state">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <GroupsIcon size={18} />
+            <strong style={{ fontSize: 16 }}>Sign in to create or view private groups</strong>
           </div>
-          <p className="veil-mono" style={{ fontSize: 12, marginTop: 6, wordBreak: "break-all" }}>
-            {invitePreview}
+          <p style={{ fontSize: 14, color: "var(--text-secondary)", maxWidth: 520, lineHeight: 1.55 }}>
+            Your group memberships stay synced privately without exposing your wallet balance to other
+            group participants.
           </p>
+          <button type="button" className="veil-btn veil-btn-primary" onClick={() => setAuthOpen(true)}>
+            Sign In / Create Account
+          </button>
         </div>
-      ) : null}
-
-      <div className="veil-grid-2">
-        {groups.map((group) => (
-          <article
-            key={group.id}
-            className="veil-card"
-            style={{ display: "flex", flexDirection: "column", gap: 12 }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-              <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700 }}>{group.name}</h2>
-                <p style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
-                  {group.description ?? "Private Anoma split pool"}
-                </p>
+      ) : groupsQuery.isLoading ? (
+        <div className="veil-grid-2">
+          <div className="veil-skeleton" style={{ height: 170 }} />
+          <div className="veil-skeleton" style={{ height: 170 }} />
+        </div>
+      ) : groups.length === 0 ? (
+        <div className="veil-empty-state">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <GroupsIcon size={18} />
+            <strong style={{ fontSize: 16 }}>No private groups created yet</strong>
+          </div>
+          <p style={{ fontSize: 14, color: "var(--text-secondary)", maxWidth: 520, lineHeight: 1.55 }}>
+            Create a pool for trips, dinners, or shared bills and invite friends directly through
+            WhatsApp.
+          </p>
+          <button type="button" className="veil-btn veil-btn-primary" onClick={handleOpenCreate}>
+            + Create First Group
+          </button>
+        </div>
+      ) : (
+        <div className="veil-grid-2" style={{ perspective: 1200 }}>
+          {groups.map((group) => (
+            <Motion3DCard key={group.id}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <div>
+                  <h2 style={{ fontSize: 18, fontWeight: 700 }}>{group.name}</h2>
+                  <p style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
+                    {group.description ?? "Private Anoma split pool"}
+                  </p>
+                </div>
+                <span className="veil-badge veil-badge-neutral">{group.status}</span>
               </div>
-              <span className="veil-badge veil-badge-neutral">{group.status}</span>
-            </div>
 
-            <div className="veil-mono" style={{ fontSize: 15, fontWeight: 600 }}>
-              Target: {group.contributionTarget} {group.token} ({group.network})
-            </div>
+              <div className="veil-mono" style={{ fontSize: 15, fontWeight: 600 }}>
+                Target: {group.contributionTarget} {group.token} ({group.network})
+              </div>
 
-            <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
-              <Link
-                href={`/groups/${encodeURIComponent(group.id)}`}
-                className="veil-btn veil-btn-primary"
-                style={{ flex: 1 }}
-              >
-                Open Pool
-              </Link>
-              <button
-                type="button"
-                className="veil-btn veil-btn-secondary"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  void handleGenerateWhatsAppInvite(group.id, group.name);
-                }}
-              >
-                Share WhatsApp
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+              <div style={{ display: "flex", gap: 10, marginTop: "auto", paddingTop: 4 }}>
+                <Link
+                  href={`/groups/${encodeURIComponent(group.id)}`}
+                  className="veil-btn veil-btn-primary"
+                  style={{ flex: 1 }}
+                >
+                  Open Pool
+                </Link>
+                <button
+                  type="button"
+                  className="veil-btn veil-btn-secondary"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    void handlePrepareInvite(group.id, group.name);
+                  }}
+                >
+                  Share Invite
+                </button>
+              </div>
+            </Motion3DCard>
+          ))}
+        </div>
+      )}
 
       <VeilDialog
         open={createOpen}
@@ -191,6 +228,7 @@ export default function WebGroupsPage() {
             Target Amount
             <input
               className="veil-input veil-mono"
+              placeholder="250.00"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             />
@@ -214,6 +252,62 @@ export default function WebGroupsPage() {
           {createMutation.isPending ? "Creating..." : "Create Private Group"}
         </button>
       </VeilDialog>
+
+      <VeilDialog
+        open={inviteModal !== null}
+        title={inviteModal ? `Invite to ${inviteModal.groupName}` : "Share Invite"}
+        onClose={() => setInviteModal(null)}
+      >
+        {inviteModal ? (
+          <>
+            <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              Share this single-group invite link. Personal balances and unrelated transactions remain
+              hidden from members.
+            </p>
+            <div
+              className="veil-mono"
+              style={{
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "var(--bg-canvas)",
+                border: "1px solid var(--border-subtle)",
+                fontSize: 12,
+                wordBreak: "break-all",
+              }}
+            >
+              {inviteModal.inviteUrl}
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="veil-btn veil-btn-secondary"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  if (typeof navigator !== "undefined" && navigator.clipboard) {
+                    void navigator.clipboard.writeText(inviteModal.inviteUrl);
+                    setCopiedInvite(true);
+                    setTimeout(() => setCopiedInvite(false), 1800);
+                  }
+                }}
+              >
+                <CopyIcon />
+                <span>{copiedInvite ? "Copied ✓" : "Copy Link"}</span>
+              </button>
+              <a
+                href={inviteModal.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="veil-btn veil-btn-primary"
+                style={{ flex: 1 }}
+              >
+                Open WhatsApp
+              </a>
+            </div>
+          </>
+        ) : null}
+      </VeilDialog>
+
+      <WebAuthDialog open={authOpen} onClose={() => setAuthOpen(false)} />
     </WebShell>
   );
 }

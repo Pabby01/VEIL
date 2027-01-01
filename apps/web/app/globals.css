@@ -255,6 +255,44 @@ dialog::backdrop {
   color: var(--text-secondary);
 }
 
+/* Inverted contrast badges inside .veil-card-hero (#131313 light / #f5ecec dark) */
+.veil-card-hero .veil-badge-shielded {
+  background: light-dark(rgba(196, 252, 80, 0.16), rgba(74, 103, 0, 0.14));
+  color: light-dark(#c4fc50, #3f5900);
+}
+
+.veil-card-hero .veil-badge-warning {
+  background: light-dark(rgba(245, 158, 11, 0.18), rgba(180, 83, 9, 0.14));
+  color: light-dark(#fcd34d, #92400e);
+}
+
+.veil-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px dashed var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.veil-skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--bg-surface) 0%, var(--bg-surface-high) 50%, var(--bg-surface) 100%);
+  background-size: 200% 100%;
+  animation: veil-shimmer 1.3s ease infinite;
+}
+
+@keyframes veil-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
 .veil-input {
   width: 100%;
   min-height: 44px;
