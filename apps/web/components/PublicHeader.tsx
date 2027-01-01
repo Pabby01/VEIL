@@ -5,6 +5,7 @@ import { veilBrand } from "@veil/ui";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useWebApp } from "./WebAppProvider";
 
 const PUBLIC_NAV = [
@@ -73,9 +74,17 @@ function VeilHexMark() {
 export function PublicHeader() {
   const pathname = usePathname();
   const { themeMode, toggleTheme } = useWebApp();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setScrolled(window.scrollY > 24);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, []);
 
   return (
-    <header className="veil-vanta-header">
+    <header className="veil-vanta-header" data-scrolled={scrolled ? "true" : undefined}>
       <div className="landing-container veil-vanta-bar">
         <Link href="/" className="veil-vanta-brand">
           <motion.span

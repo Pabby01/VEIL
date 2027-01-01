@@ -1,22 +1,28 @@
 "use client";
 
+import { DeferredViewport } from "@/components/DeferredViewport";
 import { Motion3DCard } from "@/components/Motion3DCard";
 import { PublicHeader } from "@/components/PublicHeader";
-import VaneFooterSection from "@/components/originkit/footer-05";
-import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel";
 import ScanGridButton from "@/components/originkit/ui/hero-90/scan-grid-button";
-import LilacJelly from "@/components/originkit/ui/lilac-jelly";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useWebApp } from "../../components/WebAppProvider";
 
+const CrumpleCardCarousel = dynamic(
+  () => import("@/components/originkit/ui/crumple-card-carousel"),
+  { ssr: false }
+);
+const LilacJelly = dynamic(() => import("@/components/originkit/ui/lilac-jelly"), { ssr: false });
+const VaneFooterSection = dynamic(() => import("@/components/originkit/footer-05"), { ssr: false });
+
 const POOL_CARDS = [
-  { image: { src: "/images/carousel/card-02-whatsapp.png", alt: "WhatsApp Group Splits" }, imageY: 0 },
-  { image: { src: "/images/carousel/card-05-requests.png", alt: "Payment Requests" }, imageY: 0 },
-  { image: { src: "/images/carousel/card-06-settlements.png", alt: "Multi-Recipient Settlements" }, imageY: 0 },
-  { image: { src: "/images/carousel/card-04-privacy.png", alt: "Zero Public Balances" }, imageY: 0 },
+  { image: { src: "/images/carousel/card-02-whatsapp.jpg", alt: "WhatsApp Group Splits" }, imageY: 0 },
+  { image: { src: "/images/carousel/card-05-requests.jpg", alt: "Payment Requests" }, imageY: 0 },
+  { image: { src: "/images/carousel/card-06-settlements.jpg", alt: "Multi-Recipient Settlements" }, imageY: 0 },
+  { image: { src: "/images/carousel/card-04-privacy.jpg", alt: "Zero Public Balances" }, imageY: 0 },
 ];
 
 const USE_CASES = [
@@ -219,7 +225,9 @@ export default function SharedPoolsPage() {
         </section>
       </main>
 
-      <VaneFooterSection />
+      <DeferredViewport minHeight={520}>
+        <VaneFooterSection />
+      </DeferredViewport>
     </div>
   );
 }

@@ -1,39 +1,48 @@
 "use client";
 
-import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel";
-import VaneFooterSection from "@/components/originkit/footer-05";
 import VantaHeroSection from "@/components/originkit/hero-90";
+import { DeferredViewport } from "@/components/DeferredViewport";
 import { Motion3DCard } from "@/components/Motion3DCard";
 import { PublicHeader } from "@/components/PublicHeader";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+const CrumpleCardCarousel = dynamic(
+  () => import("@/components/originkit/ui/crumple-card-carousel"),
+  { ssr: false }
+);
+
+const VaneFooterSection = dynamic(() => import("@/components/originkit/footer-05"), {
+  ssr: false,
+});
+
 const VEIL_FEATURE_CARDS = [
   {
-    image: { src: "/images/carousel/card-01-dashboard.png", alt: "VEIL Mobile Home Dashboard" },
+    image: { src: "/images/carousel/card-01-dashboard.jpg", alt: "VEIL Mobile Home Dashboard" },
     imageY: 0,
   },
   {
-    image: { src: "/images/carousel/card-02-whatsapp.png", alt: "WhatsApp Group Invitations" },
+    image: { src: "/images/carousel/card-02-whatsapp.jpg", alt: "WhatsApp Group Invitations" },
     imageY: 0,
   },
   {
-    image: { src: "/images/carousel/card-03-vault.png", alt: "VEIL Hardware Vault Security Settings" },
+    image: { src: "/images/carousel/card-03-vault.jpg", alt: "VEIL Hardware Vault Security Settings" },
     imageY: 0,
   },
   {
-    image: { src: "/images/carousel/card-04-privacy.png", alt: "Zero Public Balances Privacy Model" },
+    image: { src: "/images/carousel/card-04-privacy.jpg", alt: "Zero Public Balances Privacy Model" },
     imageY: 0,
   },
   {
-    image: { src: "/images/carousel/card-05-requests.png", alt: "Structured Payment Requests" },
+    image: { src: "/images/carousel/card-05-requests.jpg", alt: "Structured Payment Requests" },
     imageY: 0,
   },
   {
-    image: { src: "/images/carousel/card-06-settlements.png", alt: "Multi-Recipient Group Settlements" },
+    image: { src: "/images/carousel/card-06-settlements.jpg", alt: "Multi-Recipient Group Settlements" },
     imageY: 0,
   },
 ];
@@ -146,7 +155,11 @@ export default function PublicLandingPage() {
             </span>
           </div>
 
-          <div className="landing-carousel-stage" aria-label="VEIL features and app preview carousel">
+          <DeferredViewport
+            className="landing-carousel-stage"
+            minHeight={360}
+            aria-label="VEIL features and app preview carousel"
+          >
             <CrumpleCardCarousel
               images={VEIL_FEATURE_CARDS}
               itemWidth={620}
@@ -176,7 +189,7 @@ export default function PublicLandingPage() {
                 height: "100%",
               }}
             />
-          </div>
+          </DeferredViewport>
 
           <div className="veil-grid-3" style={{ perspective: 1200 }}>
             <Motion3DCard>
@@ -277,7 +290,9 @@ export default function PublicLandingPage() {
         </section>
       </main>
 
-      <VaneFooterSection />
+      <DeferredViewport minHeight={520}>
+        <VaneFooterSection />
+      </DeferredViewport>
     </div>
   );
 }

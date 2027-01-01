@@ -5,13 +5,35 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
+import dynamic from "next/dynamic";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useWebApp } from "@/components/WebAppProvider";
-import LilacJelly from "@/components/originkit/ui/lilac-jelly";
-import OnyxRiddle from "@/components/originkit/ui/hero-90/onyx-riddle";
 import ScanGridButton from "@/components/originkit/ui/hero-90/scan-grid-button";
-import TextColourSweep from "@/components/originkit/ui/hero-90/text-colour-sweep";
 import { michroma, switzer } from "@/components/originkit/ui/hero-90/fonts";
+
+const OnyxRiddle = dynamic(() => import("@/components/originkit/ui/hero-90/onyx-riddle"), {
+  ssr: false,
+});
+
+const LilacJelly = dynamic(() => import("@/components/originkit/ui/lilac-jelly"), {
+  ssr: false,
+  loading: () => (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        height: "100%",
+        fontFamily: "var(--font-display), system-ui, sans-serif",
+        fontSize: "clamp(48px, 6vw, 72px)",
+        fontWeight: 700,
+        letterSpacing: "0.02em",
+      }}
+    >
+      SHARE
+    </span>
+  ),
+});
 
 const SOFT = { type: "spring" as const, bounce: 0.1, duration: 0.9 };
 const FLUID = { type: "spring" as const, bounce: 0, duration: 0.5 };
@@ -274,23 +296,19 @@ export default function VantaHero() {
           </ul>
         </motion.aside>
 
-        {/* Bottom-Left Sweep Stat */}
+        {/* Bottom-Left Animated Counter Stat */}
         <motion.div
           className="vt-stat"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...SOFT, delay: 0.55 }}
+          transition={{ ...SOFT, delay: 0.45 }}
         >
-          <TextColourSweep
-            text="100%"
-            tag="span"
-            color={inkColor}
-            waveColor="#df142f"
-            colorSpread={90}
-            startY={10}
-            stagger={0.05}
-            transition={SWEEP}
-            font={STAT_FONT}
+          <AnimatedNumber
+            from={0}
+            to={100}
+            suffix="%"
+            duration={1.15}
+            style={{ ...STAT_FONT, color: inkColor }}
           />
           <span>Private personal balances — peers only see group splits</span>
         </motion.div>

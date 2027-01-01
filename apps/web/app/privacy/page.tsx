@@ -1,17 +1,20 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { DeferredViewport } from "@/components/DeferredViewport";
 import { Motion3DCard } from "@/components/Motion3DCard";
 import { PublicHeader } from "@/components/PublicHeader";
-import VaneFooterSection from "@/components/originkit/footer-05";
-import FooterBg from "@/components/originkit/ui/footer-05/footer-bg";
 import ScanGridButton from "@/components/originkit/ui/hero-90/scan-grid-button";
-import TextColourSweep from "@/components/originkit/ui/hero-90/text-colour-sweep";
-import LilacJelly from "@/components/originkit/ui/lilac-jelly";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+
+const FooterBg = dynamic(() => import("@/components/originkit/ui/footer-05/footer-bg"), { ssr: false });
+const LilacJelly = dynamic(() => import("@/components/originkit/ui/lilac-jelly"), { ssr: false });
+const VaneFooterSection = dynamic(() => import("@/components/originkit/footer-05"), { ssr: false });
 
 const BOUNDARY_ROWS = [
   {
@@ -232,15 +235,21 @@ export default function PrivacyPage() {
                 </p>
               </div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                <TextColourSweep
-                  text="0"
-                  tag="span"
-                  color="var(--text-primary)"
-                  waveColor="#df142f"
-                  font={{ fontFamily: "var(--font-display)", fontSize: "38px", fontWeight: 700, lineHeight: "1em" }}
+                <AnimatedNumber
+                  from={0}
+                  to={100}
+                  suffix="%"
+                  duration={1.1}
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "38px",
+                    fontWeight: 700,
+                    lineHeight: "1em",
+                    color: "var(--brand-crimson)",
+                  }}
                 />
                 <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-                  private keys persisted in backend DB
+                  client-side key storage (0 keys on server)
                 </span>
               </div>
             </div>
@@ -271,7 +280,9 @@ export default function PrivacyPage() {
         </section>
       </main>
 
-      <VaneFooterSection />
+      <DeferredViewport minHeight={520}>
+        <VaneFooterSection />
+      </DeferredViewport>
     </div>
   );
 }

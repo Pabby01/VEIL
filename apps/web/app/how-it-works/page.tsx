@@ -1,16 +1,20 @@
 "use client";
 
+import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { DeferredViewport } from "@/components/DeferredViewport";
 import { Motion3DCard } from "@/components/Motion3DCard";
 import { PublicHeader } from "@/components/PublicHeader";
-import VaneFooterSection from "@/components/originkit/footer-05";
-import OnyxRiddle from "@/components/originkit/ui/hero-90/onyx-riddle";
 import ScanGridButton from "@/components/originkit/ui/hero-90/scan-grid-button";
-import LilacJelly from "@/components/originkit/ui/lilac-jelly";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useWebApp } from "../../components/WebAppProvider";
+
+const OnyxRiddle = dynamic(() => import("@/components/originkit/ui/hero-90/onyx-riddle"), { ssr: false });
+const LilacJelly = dynamic(() => import("@/components/originkit/ui/lilac-jelly"), { ssr: false });
+const VaneFooterSection = dynamic(() => import("@/components/originkit/footer-05"), { ssr: false });
 
 const JOURNEY_STEPS = [
   {
@@ -198,7 +202,7 @@ export default function HowItWorksPage() {
               <Motion3DCard key={item.step}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span className="veil-mono" style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-crimson)" }}>
-                    STEP {item.step}
+                    STEP <AnimatedNumber from={0} to={Number(item.step)} padZero={2} duration={0.8} />
                   </span>
                   <span className="veil-badge veil-badge-neutral">{item.badge}</span>
                 </div>
@@ -210,7 +214,9 @@ export default function HowItWorksPage() {
         </section>
       </main>
 
-      <VaneFooterSection />
+      <DeferredViewport minHeight={520}>
+        <VaneFooterSection />
+      </DeferredViewport>
     </div>
   );
 }

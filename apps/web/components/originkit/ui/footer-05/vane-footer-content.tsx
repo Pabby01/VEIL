@@ -41,11 +41,6 @@ const cols = [
 export default function VaneFooter() {
   return (
     <footer className="vfoot" aria-label="Site footer">
-      <link
-        rel="stylesheet"
-        precedence="default"
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;600&display=swap"
-      />
       <FooterBg />
       <div className="vfoot-wrap">
         <div className="vfoot-top">
