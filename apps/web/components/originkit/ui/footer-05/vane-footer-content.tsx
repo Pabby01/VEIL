@@ -22,9 +22,9 @@ const cols = [
   {
     label: "Platform",
     links: [
-      { label: "Privacy model", href: "#features", external: false },
-      { label: "How VEIL works", href: "#how-it-works", external: false },
-      { label: "Shared pools", href: "#use-cases", external: false },
+      { label: "Privacy model", href: "/privacy", external: false },
+      { label: "How VEIL works", href: "/how-it-works", external: false },
+      { label: "Shared pools", href: "/shared-pools", external: false },
       { label: "AnomaPay docs", href: "https://docs.anoma.net/anoma-pay-introduction", external: true },
     ],
   },
@@ -108,7 +108,7 @@ export default function VaneFooter() {
           <span>© 2026 {veilBrand.name}. Protected by Anoma Privacy.</span>
           <nav aria-label="Footer utility links">
             <Link href="/app">Web App</Link>
-            <a href="#features">Privacy</a>
+            <Link href="/privacy">Privacy</Link>
             <Link href="/settings">Security</Link>
           </nav>
         </div>

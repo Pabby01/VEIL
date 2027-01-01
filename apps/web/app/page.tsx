@@ -4,13 +4,12 @@ import CrumpleCardCarousel from "@/components/originkit/ui/crumple-card-carousel
 import VaneFooterSection from "@/components/originkit/footer-05";
 import VantaHeroSection from "@/components/originkit/hero-90";
 import { Motion3DCard } from "@/components/Motion3DCard";
-import { veilBrand } from "@veil/ui";
+import { PublicHeader } from "@/components/PublicHeader";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useWebApp } from "../components/WebAppProvider";
 
 const VEIL_FEATURE_CARDS = [
   {
@@ -39,21 +38,7 @@ const VEIL_FEATURE_CARDS = [
   },
 ];
 
-function SunMoonIcon({ mode }: { mode: "dark" | "light" }) {
-  return mode === "dark" ? (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </svg>
-  ) : (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-    </svg>
-  );
-}
-
 export default function PublicLandingPage() {
-  const { themeMode, toggleTheme } = useWebApp();
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -134,65 +119,7 @@ export default function PublicLandingPage() {
 
   return (
     <div className="landing-page">
-      <header className="landing-header">
-        <div className="landing-container landing-header-inner">
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <motion.span
-              whileHover={{ rotate: -6, scale: 1.06 }}
-              transition={{ type: "spring", stiffness: 360, damping: 18 }}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 10,
-                background: "var(--brand-crimson)",
-                color: "#fff",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 800,
-                fontSize: 16,
-              }}
-            >
-              V
-            </motion.span>
-            <span
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: 20,
-                letterSpacing: "0.08em",
-              }}
-            >
-              {veilBrand.name}
-            </span>
-          </Link>
-
-          <nav className="landing-links" aria-label="Landing navigation">
-            <a href="#features">Privacy</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#use-cases">Groups</a>
-          </nav>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <motion.button
-              type="button"
-              onClick={toggleTheme}
-              whileHover={{ scale: 1.06 }}
-              whileTap={{ scale: 0.94 }}
-              className="veil-btn veil-btn-secondary"
-              style={{ width: 40, minHeight: 40, padding: 0 }}
-              aria-label={themeMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              <SunMoonIcon mode={themeMode} />
-            </motion.button>
-            <motion.div whileHover={{ y: -1, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Link href="/app" className="veil-btn veil-btn-primary" style={{ minHeight: 40 }}>
-                Open Web App
-              </Link>
-            </motion.div>
-          </div>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main ref={mainRef} style={{ flex: 1, perspective: 1400 }}>
         <VantaHeroSection />
